@@ -8,6 +8,11 @@ class CryptoUtils:
     def __init__(self):
         self.aesgcm = AESGCM
 
+    def generate_sesion_symmetric_key(self):
+        # Generar una clave simétrica de 256 bits
+        symmetric_key = self.aesgcm.generate_key(bit_length=256)
+        return symmetric_key
+
     def encrypt_vote(self, key, vote):
             aesgcm = self.aesgcm(key) # La clave simétrica debe de ser proporcionada por el votante. Dentro del esquema de cifrado híbrido, la clave simétrica debe de ser cifrada con la clave pública del servidor. 
 
@@ -32,7 +37,9 @@ class CryptoUtils:
         )
         # Generar la clave pública correspondiente
         public_key = private_key.public_key()
+        
         return private_key, public_key
+
 
     def encrypt_symmetric_key(self, public_key, symmetric_key):
         # Cifrar la clave simétrica utilizando la clave pública RSA
