@@ -9,14 +9,14 @@ class CryptoUtils:
         self.aesgcm = AESGCM
 
     def generate_sesion_symmetric_key(self):
-        # Generar una clave simétrica de 256 bits
+        # Generar una clave simétrica aleatoria de 256 bits
         symmetric_key = self.aesgcm.generate_key(bit_length=256)
         return symmetric_key
 
     def encrypt_vote(self, key, vote):
             aesgcm = self.aesgcm(key) # La clave simétrica debe de ser proporcionada por el votante. Dentro del esquema de cifrado híbrido, la clave simétrica debe de ser cifrada con la clave pública del servidor. 
 
-            nonce = os.urandom(12)  # Generar un nonce aleatorio de 12 bytes
+            nonce = os.urandom(12)  # Generar un nonce aleatorio de 12 bytes. Se usa os por recomendación de la documentación oficial de cryptography.
 
             associated_data = None # PROVISIONAL. Los datos asociados deben de ser conocidos por la junta electoral a la hora de descifrar.  
             ciphertext = aesgcm.encrypt(nonce, vote.encode(), associated_data)
@@ -36,6 +36,17 @@ class CryptoUtils:
             key_size=2048,
         )
         # Generar la clave pública correspondiente
+        public_key = private_key.public_key()
+        
+        return private_key, public_key
+
+    def generate_long_term_asymmetric_key_pair(self):
+        # Generar una clave privada RSA que la junta electoral va a usar para generar los certificados de las claves públicas de los votantes. 
+        private_key = rsa.generate_private_key(
+            public_exponent=65537,
+            key_size=4096,
+        )
+        # Generar la clave pública correspondiente. Esta clave viene preinstalada en todos los clientes y se utiliza para verificar el certificado emitido por la junta electoral
         public_key = private_key.public_key()
         
         return private_key, public_key
@@ -64,3 +75,41 @@ class CryptoUtils:
             )
         )
         return symmetric_key
+
+    def sign_data(self, private_key, data):
+        # Firmar los datos utilizando la clave privada RSA
+        signature = private_key.sign(
+            data,
+            padding.PSS(
+                mgf=padding.MGF1(hashes.SHA256()),
+                salt_length=padding.PSS.MAX_LENGTH
+            ),
+            hashes.SHA256() # Se hace la firma sobre el hash del mensaje porque criptografía asimétrica es lenta, especialmente con mensajes grandes.
+        ) # RSA requiere un padding para firmar los datos. Se utiliza PSS (Probabilistic Signature Scheme) que es un esquema de firma probabilístico recomendado por la documentación oficial de cryptography.
+        return signature, data
+
+    def verify_signature(self, public_key, signature, data):
+        # Verificar la firma utilizando la clave pública RSA
+        try:
+            public_key.verify(
+                signature,
+                data,
+                padding.PSS(
+                    mgf=padding.MGF1(hashes.SHA256()),
+                    salt_length=padding.PSS.MAX_LENGTH
+                ),
+                hashes.SHA256()
+            )
+            return True
+        except Exception as e:
+            print("Error al verificar la firma:", e)
+            return False
+
+    ### FUNCIONES PARA SIMULAR LA MODIFICACIÓN DE LAS FIRMAS Y DE LOS VOTOS CIFRADOS POR UN ATACANTE ###
+    def modify_encrypted_vote(self, ciphertext):
+        # Simular la modificación del voto cifrado por un atacante
+        modified_ciphertext = bytearray(ciphertext)
+        modified_ciphertext[0] ^= 0x01  # Modificar el primer byte del voto cifrado
+        return bytes(modified_ciphertext)
+
+    
