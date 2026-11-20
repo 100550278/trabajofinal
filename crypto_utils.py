@@ -2,6 +2,8 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from cryptography.hazmat.primitives.asymmetric import rsa, padding
+from cryptography import x509
+import datetime
 import os
 
 class CryptoUtils:
@@ -105,6 +107,22 @@ class CryptoUtils:
             print("Error al verificar la firma:", e)
             return False
 
+    def verify_encryption_certificate(self, cert_pem: bytes, trusted_root_pem: bytes):
+        """Verifica que un certificado ha sido firmado por el de confianza(preinstalado en todos los clientes)"""
+        cert = x509.load_pem_x509_certificate(cert_pem)
+        root = x509.load_pem_x509_certificate(trusted_root_pem)  # el PREINSTALADO
+
+        # Lanza excepción si no lo firmó la raíz de confianza
+        cert.verify_directly_issued_by(root)
+
+        # Verifica la fecha de expiración 
+        now = datetime.datetime.now(datetime.timezone.utc)
+        if not (cert.not_valid_before_utc <= now <= cert.not_valid_after_utc):
+            raise ValueError("Certificado caducado o aún no válido")
+
+        # Retorna la clave pública del certificado que hemos comprobado. 
+        return cert.public_key()
+
     ### FUNCIONES PARA SIMULAR LA MODIFICACIÓN DE LAS FIRMAS Y DE LOS VOTOS CIFRADOS POR UN ATACANTE ###
     def modify_encrypted_vote(self, ciphertext):
         # Simular la modificación del voto cifrado por un atacante
@@ -112,4 +130,3 @@ class CryptoUtils:
         modified_ciphertext[0] ^= 0x01  # Modificar el primer byte del voto cifrado
         return bytes(modified_ciphertext)
 
-    
