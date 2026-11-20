@@ -1,4 +1,4 @@
-from crypto_utils import CryptoUtils
+from .crypto_utils import CryptoUtils
 from cryptography.hazmat.primitives import serialization
 from cryptography import x509
 from cryptography.x509.oid import NameOID
@@ -7,7 +7,7 @@ from cryptography.hazmat.primitives import hashes
 import datetime
 import secrets
 import os 
-from exceptions import RegisterError
+from .exceptions import RegisterError
 
 class Servidor:
     def __init__(self, election_id: str):
@@ -33,7 +33,7 @@ class Servidor:
             x509.NameAttribute(NameOID.COMMON_NAME, common_name),
         ])
     
-    def decrypt_symmetric_key(self, private_key, encrypted_symmetric_key):
+    def decrypt_symmetric_key(self, encrypted_symmetric_key):
         # Descifrar la clave simétrica utilizando la clave privada del servidor
         return self.crypto.decrypt_symmetric_key(self.encryption_private_key, encrypted_symmetric_key)
 

@@ -4,8 +4,8 @@ from servidor import Servidor
 DEBUG = False # Se activa si queremos saber el estado de las variables en cada paso del proceso de cifrado y descifrado.
 # TESTING DE CIFRADO DE VOTOS
 
-cliente = Cliente() # La clase cliente crea una clave simétrica de sesión al autenticarse. 
-servidor = Servidor() # La clase servidor crea un par de claves RSA al inicialiciarse
+cliente = Cliente("test") # La clase cliente crea una clave simétrica de sesión al autenticarse. 
+servidor = Servidor("test") # La clase servidor crea un par de claves RSA al inicialiciarse
 
 voto = "Candidato A" # Voto a cifrar. En un escenario real, el voto sería proporcionado por el votante y no estaría hardcodeado en el código fuente.
 
@@ -22,7 +22,7 @@ if DEBUG:
 
 ### DESCIFRADO DE LA CLAVE SIMÉTRICA Y DEL VOTO EN EL SERVIDOR ###
 server_encrypted_symmetric_key = cliente.send_encrypted_session_symmetric_key()  # Obtener la clave simétrica cifrada del cliente
-server_decrypted_symmetric_key = servidor.decrypt_symmetric_key(servidor.encryption_private_key, server_encrypted_symmetric_key)  # Descifrar la clave simétrica en el servidor
+server_decrypted_symmetric_key = servidor.decrypt_symmetric_key(server_encrypted_symmetric_key)  # Descifrar la clave simétrica en el servidor
 if DEBUG:
     print("Clave simétrica cifrada en el servidor:", server_encrypted_symmetric_key)
     print("Clave simétrica descifrada en el servidor:", server_decrypted_symmetric_key)

@@ -1,4 +1,4 @@
-from crypto_utils import CryptoUtils
+from .crypto_utils import CryptoUtils
 from cryptography import x509
 from cryptography.hazmat.primitives import serialization
 from cryptography.x509.oid import NameOID
