@@ -8,14 +8,19 @@ cliente = Cliente("test") # La clase cliente crea una clave simétrica de sesió
 servidor = Servidor("test") # La clase servidor crea un par de claves RSA al inicialiciarse
 
 voto = "Candidato A" # Voto a cifrar. En un escenario real, el voto sería proporcionado por el votante y no estaría hardcodeado en el código fuente.
+voto = "Candidato A" # Voto a cifrar. En un escenario real, el voto sería proporcionado por el votante y no estaría hardcodeado en el código fuente.
 
 
 ### CIFRADO DEL VOTO Y DE LA CLAVE DE SESIÓN SIMÉTRICA ###
 server_public_key = servidor.send_public_key()  # Obtener la clave pública del servidor
 nonce, voto_cifrado = cliente.encrypt_vote(voto, server_public_key)  # Cifrar el voto utilizando la clave simétrica y cifrar la clave simétrica utilizando la clave pública del servidor
+server_public_key = servidor.send_public_key()  # Obtener la clave pública del servidor
+nonce, voto_cifrado = cliente.encrypt_vote(voto, server_public_key)  # Cifrar el voto utilizando la clave simétrica y cifrar la clave simétrica utilizando la clave pública del servidor
 print("Voto cifrado:", voto_cifrado)
 print("\n-----------------------------------------------------")
 if DEBUG:
+    print("Nonce:\n\n", nonce)
+    print("Clave pública del servidor:", server_public_key)
     print("Nonce:\n\n", nonce)
     print("Clave pública del servidor:", server_public_key)
     
@@ -25,6 +30,7 @@ server_encrypted_symmetric_key = cliente.send_encrypted_session_symmetric_key() 
 server_decrypted_symmetric_key = servidor.decrypt_symmetric_key(server_encrypted_symmetric_key)  # Descifrar la clave simétrica en el servidor
 if DEBUG:
     print("Clave simétrica cifrada en el servidor:", server_encrypted_symmetric_key)
+    print("Clave simétrica descifrada en el servidor:", server_decrypted_symmetric_key)
     print("Clave simétrica descifrada en el servidor:", server_decrypted_symmetric_key)
 
 ### DESCIFRADO DEL VOTO EN EL SERVIDOR ###
