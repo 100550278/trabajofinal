@@ -3,8 +3,11 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from cryptography.hazmat.primitives.asymmetric import rsa, padding
 from cryptography import x509
+from cryptography.x509.oid import ExtensionOID
 import datetime
 import os
+
+from exceptions import RegisterError
 
 class CryptoUtils:
     def __init__(self):
@@ -106,7 +109,17 @@ class CryptoUtils:
         except Exception as e:
             print("Error al verificar la firma:", e)
             return False
-
+    
+    def load_trusted_root_certificate(self):
+        """Cargar el certificado raíz autofirmado de la junta electoral desde un archivo. Este certificado se preinstala en todos los clientes para que puedan verificar la autenticidad de los certificados emitidos por la junta electoral"""
+        try:
+            with open("root_certificate.pem", "rb") as f:
+                root_cert_pem = f.read()
+        except Exception as e:
+            raise RegisterError(f"Error al cargar el certificado raíz: {e}")
+        root_cert = x509.load_pem_x509_certificate(root_cert_pem)
+        return root_cert
+    
     def verify_certificate(self, cert_pem: bytes, trusted_root_pem: bytes):
         """Verifica que un certificado ha sido firmado por el de confianza(preinstalado en todos los clientes)"""
         cert = x509.load_pem_x509_certificate(cert_pem)
@@ -114,11 +127,29 @@ class CryptoUtils:
 
         # Lanza excepción si no lo firmó la raíz de confianza
         cert.verify_directly_issued_by(root)
+        
+        ## bc = cert.extensions.get_extension_for_class(x509.BasicConstraints).value
+        ##if bc.ca:
+        ##  raise ValueError("Un certificado de entidad final no puede ser CA")
 
         # Verifica la fecha de expiración 
         now = datetime.datetime.now(datetime.timezone.utc)
         if not (cert.not_valid_before_utc <= now <= cert.not_valid_after_utc):
             raise ValueError("Certificado caducado o aún no válido")
+
+        # Retorna la clave pública del certificado que hemos comprobado. 
+        return cert.public_key()
+    
+    def verify_certificate_porpuse(self, cert_pem: bytes, expected_key_usage: str):
+        """Verifica que un certificado tiene el uso de clave esperado"""
+        cert = x509.load_pem_x509_certificate(cert_pem)
+
+        # Verifica el uso de clave
+        key_usage = cert.extensions.get_extension_for_oid(ExtensionOID.KEY_USAGE).value
+        if expected_key_usage == "signature" and isinstance(key_usage, x509.KeyUsage) and not key_usage.digital_signature:
+            raise ValueError("El certificado no es un certificado de firma válido.")
+        elif expected_key_usage == "encryption" and isinstance(key_usage, x509.KeyUsage) and not key_usage.key_encipherment:
+            raise ValueError("El certificado no es un certificado de cifrado válido.")
 
         # Retorna la clave pública del certificado que hemos comprobado. 
         return cert.public_key()

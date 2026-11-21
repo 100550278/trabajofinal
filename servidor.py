@@ -6,9 +6,9 @@ from cryptography.x509.oid import ExtensionOID
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.hazmat.primitives import hashes
 import datetime
-import secrets
-import os 
 from exceptions import RegisterError
+import json, base64
+
 
 class Servidor:
     def __init__(self, election_id: str):
@@ -25,7 +25,7 @@ class Servidor:
         self.signature_request = self.create_certificate_request(self.sign_public_key, "signature")
         
         # CERTIFICADOS OBTENIDOS: certificado de confianza preinstalado, certificado de firma y certificado de cifrado.
-        self.root_certificate = self.load_trusted_root_certificate()
+        self.root_certificate = self.crypto.load_trusted_root_certificate()
         self.encryption_certificate = None
         self.signature_certificate = None
 
@@ -52,23 +52,14 @@ class Servidor:
     def send_encryption_public_key(self):
         if self.encryption_certificate is None:
             raise ValueError("El certificado de cifrado no ha sido emitido aún.")
-        return self.encryption_public_key, self.encryption_certificate
+        return self.encryption_public_key, self.encryption_certificate.public_bytes(serialization.Encoding.PEM)
     
-    
-    def load_trusted_root_certificate(self):
-        """Cargar el certificado raíz autofirmado de la junta electoral desde un archivo. Este certificado se preinstala en todos los clientes para que puedan verificar la autenticidad de los certificados emitidos por la junta electoral"""
-        try:
-            with open("root_certificate.pem", "rb") as f:
-                root_cert_pem = f.read()
-        except Exception as e:
-            raise RegisterError(f"Error al cargar el certificado raíz: {e}")
-        root_cert = x509.load_pem_x509_certificate(root_cert_pem)
-        return root_cert
  
     def create_certificate_request(self, public_key, type: str):
         """Crea una solicitud de certificado sobre la clave pública de firma y cifrado. Esta solicitud será validada por la junta electoral.
         Si todo esta correcto, la junta electoral emite el certificado y el usuario puede empezar a firmar sus comunicaciones"""
         if type == "encryption" and public_key == self.encryption_public_key:
+            private_key = self.encryption_private_key
             key_usage = x509.KeyUsage(
                 digital_signature=False,
                 content_commitment=False,   
@@ -81,6 +72,7 @@ class Servidor:
                 decipher_only=False,
             )
         elif type == "signature" and public_key == self.sign_public_key:
+            private_key = self.sign_private_key
             key_usage = x509.KeyUsage(
                 digital_signature=True,  # Para firmar comunicaciones
                 content_commitment=False,
@@ -99,7 +91,7 @@ class Servidor:
             x509.CertificateSigningRequestBuilder()
             .subject_name(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, self.election_id)])) # Omitimos un gran número de atributos porque la gran mayoría de ellos serán establecidos por la junta electoral. Copiar atributos del soliciante sería una vulnerabildiad.
             .add_extension(key_usage, critical=True)
-            .sign(self.sign_private_key, hashes.SHA256()) # Se firma con la clave privada, lo que a su vez prueba su posesión al servidor                          
+            .sign(private_key, hashes.SHA256()) # Se firma con la clave privada, lo que a su vez prueba su posesión al servidor                          
         )
         return csr.public_bytes(serialization.Encoding.PEM)
     
@@ -114,6 +106,26 @@ class Servidor:
         else:
             self.signature_certificate = cert
         return True
+    
+    def recieve_validate_client_message(self, message: bytes):
+        """Recibe un mensaje del cliente, que contiene el payload, la firma y el certificado del cliente. Valida la firma y el certificado del cliente"""
+        message_data: dict[str, str] = json.loads(message)
+        payload_bytes = base64.b64decode(message_data["payload"])
+        signature = base64.b64decode(message_data["signature"])
+        cert_pem = base64.b64decode(message_data["certificate"])
+        
+        # Validar el certificado del cliente
+        self.crypto.verify_certificate(cert_pem, self.root_certificate.public_bytes(serialization.Encoding.PEM))
+        self.crypto.verify_certificate_porpuse(cert_pem, "signature")  # Verificar que el certificado es de firma        
+        # Cargar el certificado del cliente
+        cert = x509.load_pem_x509_certificate(cert_pem)
+        public_key = cert.public_key()
+        
+        # Validar la firma del mensaje
+        if not self.crypto.verify_signature(public_key, signature, payload_bytes):
+            raise ValueError("Firma inválida")
+        
+        return payload_bytes
             
         
     

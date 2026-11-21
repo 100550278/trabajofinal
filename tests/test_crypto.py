@@ -31,7 +31,7 @@ class TestCrypto(TestCase):
         """Test de cifrado y descifrado de un mensaje utilizando la clave simétrica y la clave pública del servidor"""
         message = "Test"
         server_public_key = self.servidor.send_public_key()
-        nonce, voto_cifrado = self.cliente.encrypt_vote(message, server_public_key)
+        nonce, voto_cifrado = self.cliente.encrypt_vote_key(message, server_public_key)
         
         server_encrypted_symmetric_key = self.cliente.send_encrypted_session_symmetric_key()[1]  
         server_decrypted_symmetric_key = self.servidor.decrypt_symmetric_key(server_encrypted_symmetric_key) 
@@ -44,9 +44,9 @@ class TestCrypto(TestCase):
         root_cert = self.junta.root_certificate
         root_cert_pem = root_cert.public_bytes(serialization.Encoding.PEM)
         
-        self.assertTrue(self.crypto.verify_certificate(root_cert_pem, root_cert_pem))
+        self.crypto.verify_certificate(root_cert_pem, root_cert_pem)  # Verificación del certificado raíz autofirmado por sí mismo
     
-    def test_certificate_request_and_validation(self):
+    def test_server_certificate_request_and_validation(self):
         """Test de creación y validación de las solicitudes de certificado de firma y cifrado por parte del servidor por la junta electoral"""
         signature_request = self.servidor.signature_request
         encryption_request = self.servidor.encryption_request
@@ -79,7 +79,68 @@ class TestCrypto(TestCase):
         self.assertTrue(self.servidor.validate_recieved_certificate(signature_certificate))
         self.assertTrue(self.servidor.validate_recieved_certificate(encryption_certificate))
     
+    def test_voter_certificate_request_and_validation(self):
+        """Test de creación y validación de la solicitud de certificado de firma por parte del votante por la junta electoral"""
+        ### IMPORTANTE: Falta implementar la verificación de la identidad del votante dentro de la junta electoral. Por ahora, se asume que el votante es legítimo y se emite el certificado.
+        voter_request = self.cliente.create_certificate_request()
         
+        voter_certificate = self.junta.check_issue_certificate(voter_request, 365)
+        
+        self.assertTrue(voter_certificate)
+        
+    def test_voter_certificate_verification(self):
+        """Test de verificación del certificado emitido por la junta electoral al votante"""
+        voter_request = self.cliente.create_certificate_request()
+        
+        voter_certificate = self.junta.check_issue_certificate(voter_request, 365)
+        
+        self.assertTrue(self.cliente.validate_recieved_certificate(voter_certificate))
+    
+    def test_client_encyption_certificate_verification(self):
+        """Test de la verificación del cliente sobre el par de clave pública RSA de cifrado y su correspondiente certificado emitido por la junta electoral"""
+        encryption_request = self.servidor.create_certificate_request(self.servidor.encryption_public_key, "encryption")
+        encryption_certificate = self.junta.check_issue_certificate(encryption_request, 365)
+        
+        self.assertTrue(self.servidor.validate_recieved_certificate(encryption_certificate))
+        self.assertTrue(self.cliente.validate_key_certificate_pair(encryption_certificate, self.servidor.encryption_public_key))
+        
+    def test_client_message_verification(self):
+        """Test de verificación del mensaje enviado por el cliente al servidor, que contiene el payload, la firma y el certificado del cliente"""
+        voter_request = self.cliente.create_certificate_request()
+        voter_certificate = self.junta.check_issue_certificate(voter_request, 365)
+        self.cliente.validate_recieved_certificate(voter_certificate)
+        
+        message = "Test"
+        server_public_key = self.servidor.send_public_key()
+        nonce, voto_cifrado = self.cliente.encrypt_vote_key(message, server_public_key)
+        
+        message = self.cliente.build_vote_message(nonce, voto_cifrado, "election_id")
+        
+        self.assertTrue(self.servidor.recieve_validate_client_message(message))
+    
+    def test_entire_flow(self):
+        """Test del flujo completo de la aplicación, desde la creación de la junta electoral, la emisión de certificados al servidor y al votante, el cifrado del voto y la verificación del mensaje por parte del servidor"""
+        server_encryption_request = self.servidor.create_certificate_request(self.servidor.encryption_public_key, "encryption")
+        server_signature_request = self.servidor.create_certificate_request(self.servidor.sign_public_key, "signature")
+        
+        server_encryption_certificate = self.junta.check_issue_certificate(server_encryption_request, 365)
+        server_signature_certificate = self.junta.check_issue_certificate(server_signature_request, 365)
+        
+        self.servidor.validate_recieved_certificate(server_encryption_certificate)
+        self.servidor.validate_recieved_certificate(server_signature_certificate)
+        
+        client_signature_request = self.cliente.create_certificate_request()
+        client_signature_certificate = self.junta.check_issue_certificate(client_signature_request, 365)
+        
+        self.cliente.validate_recieved_certificate(client_signature_certificate)
+        
+        encryption_public_key, encryption_certificate = self.servidor.send_encryption_public_key()
+        self.cliente.validate_key_certificate_pair(encryption_certificate, encryption_public_key)
+        
+        nonce, voto_cifrado = self.cliente.encrypt_vote_key("Test", encryption_public_key)
+        message = self.cliente.build_vote_message(nonce, voto_cifrado, "election_id")
+        
+        self.servidor.recieve_validate_client_message(message)
         
         
         

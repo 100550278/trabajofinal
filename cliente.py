@@ -1,8 +1,9 @@
 from crypto_utils import CryptoUtils
 from cryptography import x509
 from cryptography.hazmat.primitives import serialization
-from cryptography.x509.oid import NameOID
+from cryptography.x509.oid import ExtensionOID, NameOID
 from cryptography.hazmat.primitives import hashes
+import json, base64
 
 class Cliente:
     def __init__(self, name: str):
@@ -17,8 +18,41 @@ class Cliente:
 
         # PARÁMETROS DEL CLIENTE. Estos atributos se usarán para especificar los atributos de los certificados x509
         self.name = name
+        
+        # CERTIFICADOS OBTENIDOS: certificado de confianza preinstalado y certificado de firma.
+        self.root_certificate = self.crypto.load_trusted_root_certificate()
+        self.signature_certificate = None
+        
+    
+    def b64(self, x: bytes) -> str:
+        return base64.b64encode(x).decode()
+    
+    def build_vote_message(self, nonce, ciphertext, election_id: str) -> bytes:
+        """Función que construye el mensaje que se va a enviar al servidor. 
+        Este mensaje contiene el voto cifrado, el nonce y la clave simétrica cifrada con la clave pública del servidor. El mensaje se firma y se adjunta el certificado de firma emitido."""
+        
+        if ciphertext is None or nonce is None or self.encrypted_session_symmetric_key is None or self.signature_certificate is None:
+            raise ValueError("El voto, el nonce o la clave simétrica cifrada no pueden ser None.")
+        
+        payload = {
+            "election_id": election_id,
+            "encrypted_key": self.b64(self.encrypted_session_symmetric_key),
+            "nonce": self.b64(nonce),
+            "ciphertext": self.b64(ciphertext),
+     }
+        payload_bytes = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
 
-    def encrypt_vote(self, vote, server_public_key):
+        signature, _ = self.crypto.sign_data(self.signature_private_key, payload_bytes)
+
+        message = {
+            "payload": self.b64(payload_bytes),   # se envía tal cual se firmó
+            "signature": self.b64(signature),
+            "certificate": self.b64(self.signature_certificate.public_bytes(serialization.Encoding.PEM)),
+        }
+        return json.dumps(message).encode()
+    
+
+    def encrypt_vote_key(self, vote, server_public_key):
         """Cifrar el voto utilizando la clave simétrica"""
         nonce, ciphertext = self.crypto.encrypt_vote(self.symmetric_key, vote)
 
@@ -27,7 +61,8 @@ class Cliente:
 
         return nonce, ciphertext
 
-    
+    # FUNCIONES SE QUEDAN DE MOMENTO PARA TESTEAR.
+    # ---------------------------------------------------------------- #
     def send_encrypted_session_symmetric_key(self):
         """Envía la clave simétrica cifrada al servidor, firmada con la clave privada del votante"""
         signature, data = self.crypto.sign_data(self.signature_private_key, self.encrypted_session_symmetric_key)
@@ -37,6 +72,7 @@ class Cliente:
         """Envía el voto cifrado al servidor, firmado con la clave privada del votante"""
         signature, data = self.crypto.sign_data(self.signature_private_key, nonce + ciphertext)
         return signature, data
+    # ------------------------------------------------------------------------------------------------- #
 
     def create_certificate_request(self):
         """Crea una solicitud de certificado sobre la clave pública de firma. Esta solicitud será validada por la junta electoral.
@@ -60,10 +96,27 @@ class Cliente:
         )
         return csr.public_bytes(serialization.Encoding.PEM)
     
-    def validate_recieved_certificate(self, server_certificate):
-        """Validar el certificado del servidor utilizando la clave pública de la junta electoral"""
-        # IMPORTANTE: No se si esto es necesario porque se supone que el certificado de la junta electoral ya se considera válido.
-            # La validación del certificado solo haría falta en el servidor.
-        pass
-
-    
+    def validate_recieved_certificate(self, cert_pem: bytes):
+        """Validar el certificado de firma emitido por la junta electoral al votante"""
+        # Esta función solo se utiliza cuando se recibe únicamente un certificado
+        self.crypto.verify_certificate(cert_pem, self.root_certificate.public_bytes(serialization.Encoding.PEM))
+        # Si la validación es correcta, se almacena el certificado en el cliente
+        if self.signature_certificate is None:
+            cert = x509.load_pem_x509_certificate(cert_pem)
+            self.validate_key_certificate_pair(cert_pem, self.signature_public_key) # Comprobamos que el certificado recibido corresponde a la clave pública del votante
+            # Comprobamos que el certificado recibido es un certificado de firma
+            key_usage = cert.extensions.get_extension_for_oid(ExtensionOID.KEY_USAGE).value
+            if isinstance(key_usage, x509.KeyUsage) and key_usage.digital_signature:
+                self.signature_certificate = cert
+            else:
+                raise ValueError("El certificado recibido no es un certificado de firma válido.")
+        return True
+        
+    def validate_key_certificate_pair(self, cert_pem: bytes, public_key):
+        """Validar que el certificado recibido corresponde a la clave pública recibida"""
+        # Esta función solo se utiliza cuando se recibe un certificado y una clave pública
+        self.crypto.verify_certificate(cert_pem, self.root_certificate.public_bytes(serialization.Encoding.PEM)) 
+        cert = x509.load_pem_x509_certificate(cert_pem)
+        if cert.public_key().public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo) != public_key.public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo):
+            raise ValueError("El certificado recibido no corresponde a la clave pública recibida.")
+        return True

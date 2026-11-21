@@ -112,7 +112,8 @@ class JuntaElectoral:
         if solicitante is None:
             raise RegisterError("No se pudo obtener el nombre del solicitante de la CSR")
         elif solicitante == "Servidor":
-            name = self._build_name(f"Servidor{secrets.token_hex(16)}") # IMPORTANTE: no se incluye el nombre del servidor por razones de privacidad. Se incluye un número aleatorio que actuará como pseudonimo
+            pseudonimo = secrets.token_hex(16) # IMPORTANTE: no se incluye el nombre del servidor por razones de privacidad. Se incluye un número aleatorio que actuará como pseudonimo
+            name = self._build_name(f"Servidor {pseudonimo}")
         else:
             pseudonimo = secrets.token_hex(16) # IMPORTANTE: no se incluye el nombre del votante por razones de privacidad. Se incluye un número aleatorio que actuará como pseudonimo 
             name = self._build_name(f"Votante {pseudonimo}")
@@ -123,7 +124,7 @@ class JuntaElectoral:
             x509.CertificateBuilder()
             .subject_name(name) # El certificado es emitido sobre el nombre del solicitante
             .issuer_name(self.root_certificate.subject) # El certificado es emitido por la JUNTA ELECTORAL
-            .public_key(public_key) # El certificado es emitido sobre la clave pública del votante
+            .public_key(public_key) # El certificado es emitido sobre la clave pública del solicitante
             .serial_number(x509.random_serial_number())
             .not_valid_before(now)
             .not_valid_after(now + datetime.timedelta(days=validity_days))
