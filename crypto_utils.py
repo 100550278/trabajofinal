@@ -107,7 +107,7 @@ class CryptoUtils:
             print("Error al verificar la firma:", e)
             return False
 
-    def verify_encryption_certificate(self, cert_pem: bytes, trusted_root_pem: bytes):
+    def verify_certificate(self, cert_pem: bytes, trusted_root_pem: bytes):
         """Verifica que un certificado ha sido firmado por el de confianza(preinstalado en todos los clientes)"""
         cert = x509.load_pem_x509_certificate(cert_pem)
         root = x509.load_pem_x509_certificate(trusted_root_pem)  # el PREINSTALADO
@@ -122,11 +122,4 @@ class CryptoUtils:
 
         # Retorna la clave pública del certificado que hemos comprobado. 
         return cert.public_key()
-
-    ### FUNCIONES PARA SIMULAR LA MODIFICACIÓN DE LAS FIRMAS Y DE LOS VOTOS CIFRADOS POR UN ATACANTE ###
-    def modify_encrypted_vote(self, ciphertext):
-        # Simular la modificación del voto cifrado por un atacante
-        modified_ciphertext = bytearray(ciphertext)
-        modified_ciphertext[0] ^= 0x01  # Modificar el primer byte del voto cifrado
-        return bytes(modified_ciphertext)
 

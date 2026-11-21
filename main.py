@@ -12,9 +12,9 @@ voto = "Candidato A" # Voto a cifrar. En un escenario real, el voto sería propo
 
 
 ### CIFRADO DEL VOTO Y DE LA CLAVE DE SESIÓN SIMÉTRICA ###
-server_public_key = servidor.send_public_key()  # Obtener la clave pública del servidor
+server_public_key = servidor.send_encryption_certificate()  # Obtener la clave pública del servidor
 nonce, voto_cifrado = cliente.encrypt_vote(voto, server_public_key)  # Cifrar el voto utilizando la clave simétrica y cifrar la clave simétrica utilizando la clave pública del servidor
-server_public_key = servidor.send_public_key()  # Obtener la clave pública del servidor
+server_public_key = servidor.send_encryption_certificate()  # Obtener la clave pública del servidor
 nonce, voto_cifrado = cliente.encrypt_vote(voto, server_public_key)  # Cifrar el voto utilizando la clave simétrica y cifrar la clave simétrica utilizando la clave pública del servidor
 print("Voto cifrado:", voto_cifrado)
 print("\n-----------------------------------------------------")
