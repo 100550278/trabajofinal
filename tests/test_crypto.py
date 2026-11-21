@@ -120,26 +120,38 @@ class TestCrypto(TestCase):
     
     def test_entire_flow(self):
         """Test del flujo completo de la aplicación, desde la creación de la junta electoral, la emisión de certificados al servidor y al votante, el cifrado del voto y la verificación del mensaje por parte del servidor"""
+        # SERVIDOR: Solicita certificados de firma y cifrado a la junta electoral
         server_encryption_request = self.servidor.create_certificate_request(self.servidor.encryption_public_key, "encryption")
         server_signature_request = self.servidor.create_certificate_request(self.servidor.sign_public_key, "signature")
         
+        # JUNTA ELECTORAL: Comprueba la solicitud y emite los certificados al servidor
         server_encryption_certificate = self.junta.check_issue_certificate(server_encryption_request, 365)
         server_signature_certificate = self.junta.check_issue_certificate(server_signature_request, 365)
         
+        # SERVIDOR: Valida los certificados emitidos por la junta electoral y los almacena
         self.servidor.validate_recieved_certificate(server_encryption_certificate)
         self.servidor.validate_recieved_certificate(server_signature_certificate)
         
+        # VOTANTE: Solicita un certificado de firma a la junta electoral
         client_signature_request = self.cliente.create_certificate_request()
+        
+        # JUNTA ELECTORAL: Comprueba la solicitud y emite el certificado al votante
         client_signature_certificate = self.junta.check_issue_certificate(client_signature_request, 365)
         
+        # VOTANTE: Valida el certificado emitido por la junta electoral y lo almacena
         self.cliente.validate_recieved_certificate(client_signature_certificate)
         
+        # SERVIDOR: Envía al votante la clave pública de cifrado y su correspondiente certificado emitido por la junta electoral
         encryption_public_key, encryption_certificate = self.servidor.send_encryption_public_key()
+        
+        # CLIENTE: Valida el par de clave pública de cifrado y su correspondiente certificado emitido por la junta electoral
         self.cliente.validate_key_certificate_pair(encryption_certificate, encryption_public_key)
         
+        # CLIENTE: Cifra clave simética utilizada en el cifrado del voto utilizando la clave pública de cifrado del servidor y construye el mensaje que se va a enviar al servidor
         nonce, voto_cifrado = self.cliente.encrypt_vote_key("Test", encryption_public_key)
         message = self.cliente.build_vote_message(nonce, voto_cifrado, "election_id")
         
+        # SERVIDOR: Recibe el mensaje del cliente, valida la firma y el certificado del cliente
         self.servidor.recieve_validate_client_message(message)
         
         
