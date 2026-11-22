@@ -45,6 +45,7 @@ class Servidor:
         vote = self.crypto.decrypt_vote(symmetric_key, nonce, ciphertext, associated_data)
         return vote
     
+    # TESTEAR: Función usada para TESTEAR: simplifica el proceso de envío porque no hace falta verificar el certificado.
     def send_public_key(self):
         """Función usada para TESTEAR: simplifica el proceso de envío porque no hace falta verificar el certificado."""
         return self.encryption_public_key

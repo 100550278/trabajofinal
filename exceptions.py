@@ -14,6 +14,8 @@ class AuthError(Exception):
 class AlreadyVotedError(AuthError):
     """La persona ya ha votado """
 
+class CertificateAlreadyIssuedError(AuthError):
+    """El votante ya ha recibido un certificado de firma"""
 
 class KeyStorageError(Exception):
     """Error guardar/ cargar clave privada protegida"""

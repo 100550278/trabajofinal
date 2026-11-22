@@ -1,3 +1,5 @@
+from inspect import signature
+
 from crypto_utils import CryptoUtils
 from cryptography import x509
 from cryptography.hazmat.primitives import serialization
@@ -5,10 +7,12 @@ from cryptography.x509.oid import ExtensionOID, NameOID
 from cryptography.hazmat.primitives import hashes
 import json, base64
 
+from autenticacion import LONGITUD_RETO
+
 class Cliente:
     def __init__(self, name: str):
         self.crypto = CryptoUtils()
-        # PAR DE FIRMA. Par de claves para firmar las comunicaciones(voto y clave simétrica encriptada)
+        # PAR DE FIRMA e INICIO DE SESIÓN. Par de claves para firmar las comunicaciones(voto y clave simétrica encriptada) e iniciar sesión en censo. 
         # futuro: Es posible que el usuario deba de aportar una contraseña. En este caso, este par de claves debe cifrase con la contraseña tras pasarla por una función de derivación de claves.
         self.signature_private_key, self.signature_public_key = self.crypto.generate_rsa_key_pair() 
 
@@ -61,7 +65,7 @@ class Cliente:
 
         return nonce, ciphertext
 
-    # FUNCIONES SE QUEDAN DE MOMENTO PARA TESTEAR.
+    # FUNCIONES QUE SE QUEDAN DE MOMENTO PARA TESTEAR.
     # ---------------------------------------------------------------- #
     def send_encrypted_session_symmetric_key(self):
         """Envía la clave simétrica cifrada al servidor, firmada con la clave privada del votante"""
@@ -105,11 +109,8 @@ class Cliente:
             cert = x509.load_pem_x509_certificate(cert_pem)
             self.validate_key_certificate_pair(cert_pem, self.signature_public_key) # Comprobamos que el certificado recibido corresponde a la clave pública del votante
             # Comprobamos que el certificado recibido es un certificado de firma
-            key_usage = cert.extensions.get_extension_for_oid(ExtensionOID.KEY_USAGE).value
-            if isinstance(key_usage, x509.KeyUsage) and key_usage.digital_signature:
-                self.signature_certificate = cert
-            else:
-                raise ValueError("El certificado recibido no es un certificado de firma válido.")
+            self.crypto.verify_certificate_porpuse(cert_pem, "signature")
+            self.signature_certificate = cert
         return True
         
     def validate_key_certificate_pair(self, cert_pem: bytes, public_key):
@@ -120,3 +121,16 @@ class Cliente:
         if cert.public_key().public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo) != public_key.public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo):
             raise ValueError("El certificado recibido no corresponde a la clave pública recibida.")
         return True
+    
+    def sign_login_challenge(self, election_id: str, user_id: str, challenge: bytes) -> bytes:
+        """Firma el reto de inicio de sesión con la clave privada de firma del votante.
+        Devuelve solo la firma, que es lo que espera RegistroCenso.complete_login"""
+
+        if not isinstance(challenge, bytes) or len(challenge) != LONGITUD_RETO:
+            raise ValueError("El reto recibido no es válido")
+
+        signature, _ = self.crypto.sign_data(
+            self.signature_private_key,
+            self.crypto.build_login_message(election_id, user_id, challenge),
+        )
+        return signature

@@ -3,6 +3,7 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from cryptography.hazmat.primitives.asymmetric import rsa, padding
 from cryptography import x509
+from cryptography.hazmat.primitives import serialization
 from cryptography.x509.oid import ExtensionOID
 import datetime
 import os
@@ -153,4 +154,24 @@ class CryptoUtils:
 
         # Retorna la clave pública del certificado que hemos comprobado. 
         return cert.public_key()
+    
+    def public_key_to_pem(self, public_key):
+        """Convierte una clave pública a formato PEM"""
+        pem = public_key.public_bytes(
+            serialization.Encoding.PEM,
+            serialization.PublicFormat.SubjectPublicKeyInfo
+        )
+        return pem
+    
+    def build_login_message(self, election_id: str, user_id: str, challenge: bytes) -> bytes:
+        """Prepara mensaje que debe firmar el votante durante el inicio de sesión"""
 
+        #prefijo para que la firma no pueda usarse en otro contexto
+        return (
+            b"EVOTE-LOGIN-v1|"
+            + election_id.encode()
+            + b"|"
+            + user_id.encode()
+            + b"|"
+            + challenge
+        )

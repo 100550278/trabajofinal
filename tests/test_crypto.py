@@ -13,19 +13,24 @@ from servidor import Servidor
 from cryptography.hazmat.primitives import serialization
 from cryptography import x509
 from junta_electoral import JuntaElectoral
-
+from autenticacion import Votante, RegistroCenso
 
 class TestCrypto(TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.junta = JuntaElectoral()
-        cls.root_pem = cls.junta.root_certificate.public_bytes(serialization.Encoding.PEM)  # Cargar el certificado raíz preinstalado en todos los clientes
-        cls.root_cert = x509.load_pem_x509_certificate(cls.root_pem)  # Cargar el certificado raíz como objeto x509
         cls.servidor = Servidor("test")
         cls.crypto = CryptoUtils()
         
     def setUp(self):
-        self.cliente = Cliente("test")
+        self.censo = RegistroCenso("test")
+        self.junta = JuntaElectoral("test", self.censo)
+        self.root_pem = self.junta.root_certificate.public_bytes(serialization.Encoding.PEM)  # Cargar el certificado raíz preinstalado en todos los clientes
+        self.root_cert = x509.load_pem_x509_certificate(self.root_pem)  # Cargar el certificado raíz como objeto x509
+        self.cliente = Cliente("nombre_test")
+        self.censo.register("nombre_test","contaseñaMAYÚSCULAS123@", self.cliente.signature_public_key.public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo))
+        reto = self.censo.begin_login("nombre_test", "contaseñaMAYÚSCULAS123@")
+        signature = self.cliente.sign_login_challenge("test", "nombre_test", reto)
+        self.token = self.censo.complete_login("nombre_test", signature)
     
     def test_encryption_decryption(self):
         """Test de cifrado y descifrado de un mensaje utilizando la clave simétrica y la clave pública del servidor"""
@@ -51,8 +56,8 @@ class TestCrypto(TestCase):
         signature_request = self.servidor.signature_request
         encryption_request = self.servidor.encryption_request
         
-        signature_certificate = self.junta.check_issue_certificate(signature_request, 365)
-        encryption_certificate = self.junta.check_issue_certificate(encryption_request, 365)
+        signature_certificate = self.junta.issue_server_certificate(signature_request, 365)
+        encryption_certificate = self.junta.issue_server_certificate(encryption_request, 365)
         
         self.assertTrue(signature_certificate)
         self.assertTrue(encryption_certificate)
@@ -62,8 +67,8 @@ class TestCrypto(TestCase):
         signature_request = self.servidor.signature_request
         encryption_request = self.servidor.encryption_request
         
-        signature_certificate = self.junta.check_issue_certificate(signature_request, 365)
-        encryption_certificate = self.junta.check_issue_certificate(encryption_request, 365)
+        signature_certificate = self.junta.issue_server_certificate(signature_request, 365)
+        encryption_certificate = self.junta.issue_server_certificate(encryption_request, 365)
         
         self.assertTrue(self.crypto.verify_certificate(signature_certificate, self.root_pem))
         self.assertTrue(self.crypto.verify_certificate(encryption_certificate, self.root_pem))
@@ -73,8 +78,8 @@ class TestCrypto(TestCase):
         signature_request = self.servidor.signature_request
         encryption_request = self.servidor.encryption_request
         
-        signature_certificate = self.junta.check_issue_certificate(signature_request, 365)
-        encryption_certificate = self.junta.check_issue_certificate(encryption_request, 365)
+        signature_certificate = self.junta.issue_server_certificate(signature_request, 365)
+        encryption_certificate = self.junta.issue_server_certificate(encryption_request, 365)
         
         self.assertTrue(self.servidor.validate_recieved_certificate(signature_certificate))
         self.assertTrue(self.servidor.validate_recieved_certificate(encryption_certificate))
@@ -84,7 +89,7 @@ class TestCrypto(TestCase):
         ### IMPORTANTE: Falta implementar la verificación de la identidad del votante dentro de la junta electoral. Por ahora, se asume que el votante es legítimo y se emite el certificado.
         voter_request = self.cliente.create_certificate_request()
         
-        voter_certificate = self.junta.check_issue_certificate(voter_request, 365)
+        voter_certificate = self.junta.issue_voter_certificate(self.token, voter_request, 365)
         
         self.assertTrue(voter_certificate)
         
@@ -92,14 +97,14 @@ class TestCrypto(TestCase):
         """Test de verificación del certificado emitido por la junta electoral al votante"""
         voter_request = self.cliente.create_certificate_request()
         
-        voter_certificate = self.junta.check_issue_certificate(voter_request, 365)
+        voter_certificate = self.junta.issue_voter_certificate(self.token, voter_request, 365)
         
         self.assertTrue(self.cliente.validate_recieved_certificate(voter_certificate))
     
     def test_client_encyption_certificate_verification(self):
         """Test de la verificación del cliente sobre el par de clave pública RSA de cifrado y su correspondiente certificado emitido por la junta electoral"""
         encryption_request = self.servidor.create_certificate_request(self.servidor.encryption_public_key, "encryption")
-        encryption_certificate = self.junta.check_issue_certificate(encryption_request, 365)
+        encryption_certificate = self.junta.issue_server_certificate(encryption_request, 365)
         
         self.assertTrue(self.servidor.validate_recieved_certificate(encryption_certificate))
         self.assertTrue(self.cliente.validate_key_certificate_pair(encryption_certificate, self.servidor.encryption_public_key))
@@ -107,7 +112,7 @@ class TestCrypto(TestCase):
     def test_client_message_verification(self):
         """Test de verificación del mensaje enviado por el cliente al servidor, que contiene el payload, la firma y el certificado del cliente"""
         voter_request = self.cliente.create_certificate_request()
-        voter_certificate = self.junta.check_issue_certificate(voter_request, 365)
+        voter_certificate = self.junta.issue_voter_certificate(self.token, voter_request, 365)
         self.cliente.validate_recieved_certificate(voter_certificate)
         
         message = "Test"
@@ -125,8 +130,8 @@ class TestCrypto(TestCase):
         server_signature_request = self.servidor.create_certificate_request(self.servidor.sign_public_key, "signature")
         
         # JUNTA ELECTORAL: Comprueba la solicitud y emite los certificados al servidor
-        server_encryption_certificate = self.junta.check_issue_certificate(server_encryption_request, 365)
-        server_signature_certificate = self.junta.check_issue_certificate(server_signature_request, 365)
+        server_encryption_certificate = self.junta.issue_server_certificate(server_encryption_request, 365)
+        server_signature_certificate = self.junta.issue_server_certificate(server_signature_request, 365)
         
         # SERVIDOR: Valida los certificados emitidos por la junta electoral y los almacena
         self.servidor.validate_recieved_certificate(server_encryption_certificate)
@@ -136,7 +141,7 @@ class TestCrypto(TestCase):
         client_signature_request = self.cliente.create_certificate_request()
         
         # JUNTA ELECTORAL: Comprueba la solicitud y emite el certificado al votante
-        client_signature_certificate = self.junta.check_issue_certificate(client_signature_request, 365)
+        client_signature_certificate = self.junta.issue_voter_certificate(self.token, client_signature_request, 365)
         
         # VOTANTE: Valida el certificado emitido por la junta electoral y lo almacena
         self.cliente.validate_recieved_certificate(client_signature_certificate)

@@ -12,7 +12,7 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 
 from crypto_utils import CryptoUtils
-from exceptions import AlreadyVotedError, AuthError, RegisterError
+from exceptions import AlreadyVotedError, AuthError, CertificateAlreadyIssuedError, RegisterError
 
 
 logger = logging.getLogger("evoto.auth")
@@ -106,26 +106,14 @@ class PasswordManager:
         return self._ph.check_needs_rehash(hash_guardado)
 
 
-def build_login_message(election_id: str, user_id: str, challenge: bytes) -> bytes:
-    """Prepara mensaje que debe firmar el votante durante el inicio de sesión"""
-
-    #prefijo para que la firma no pueda usarse en otro contexto
-    return (
-        b"EVOTE-LOGIN-v1|"
-        + election_id.encode()
-        + b"|"
-        + user_id.encode()
-        + b"|"
-        + challenge
-    )
-
 
 def sign_login_challenge(private_key, election_id: str, user_id: str, challenge: bytes) -> bytes:
     """Firma el reto de inicio de sesión utilizando la clave privada del votante"""
+    # IMPORTANTE: Creo que esta función debería estar en cliente.py, pero la he dejado aquí porque es la que se utiliza en RegistroCenso.complete_login.
 
     firma, _ = CryptoUtils().sign_data(
         private_key,
-        build_login_message(election_id, user_id, challenge)
+        CryptoUtils().build_login_message(election_id, user_id, challenge)
     )
 
     return firma
@@ -137,6 +125,7 @@ class Votante:
     password_hash: str
     public_key: rsa.RSAPublicKey
     has_voted: bool = False
+    issued_certificate: bool = False  # Indica si se ha emitido un certificado de firma para este votante
 
 
 class RegistroCenso:
@@ -263,7 +252,7 @@ class RegistroCenso:
 
         reto = datos_reto[0]
 
-        mensaje = build_login_message(
+        mensaje = self._crypto.build_login_message(
             self.election_id,
             user_id,
             reto
@@ -320,6 +309,39 @@ class RegistroCenso:
         with self._lock:
             votante = self._votantes.get(user_id)
             return bool(votante and votante.has_voted)
+        
+    def claim_certificate_right(self, token: str, public_key) -> str:
+        """Marca que el votante ya ha recibido un certificado de firma tras las comprobaciones pertinentes."""
+
+        with self._lock:
+            # Comprobar que el token es válido y obtener el user_id del votante
+            user_id = self._obtener_sesion(token)
+            votante = self._votantes[user_id]
+            
+            if self._crypto.public_key_to_pem(votante.public_key) != self._crypto.public_key_to_pem(public_key):
+                raise RegisterError("La clave pública proporcionada no coincide con la registrada para este votante.")
+
+            if votante.issued_certificate:
+                raise CertificateAlreadyIssuedError(
+                    "Este votante ya ha recibido un certificado de firma"
+                )
+
+            #marcar certificado como emitido y eliminar sesion
+            votante.issued_certificate = True
+
+        logger.info("Certificado de firma emitido")
+        return user_id
+    
+    def release_certificate_right(self, user_id: str) -> None:
+        """Si el proceso de emisión de certificado falla, se puede liberar el derecho a recibir un certificado para que el votante pueda intentarlo de nuevo."""
+        
+        with self._lock:
+            votante = self._votantes[user_id]
+
+            # Liberar el derecho a recibir un certificado
+            votante.issued_certificate = False
+
+        logger.info("Derecho a recibir certificado liberado para el votante: %s", user_id)
 
     #-------------FUNCIONES AUXILIARES---------------------------------------------------
 
