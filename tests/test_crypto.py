@@ -32,6 +32,9 @@ class TestCrypto(TestCase):
         signature = self.cliente.sign_login_challenge("test", "nombre_test", reto)
         self.token = self.censo.complete_login("nombre_test", signature)
     
+    
+    ## TESTS POSITIVOS: NO HAY MANIPULACIÓN DE DATOS NI ERRORES. SE ESPERA QUE TODO FUNCIONE CORRECTAMENTE ##
+    ## ----------------------------------------------------------------------------------------------------##
     def test_encryption_decryption(self):
         """Test de cifrado y descifrado de un mensaje utilizando la clave simétrica y la clave pública del servidor"""
         message = "Test"
@@ -140,7 +143,7 @@ class TestCrypto(TestCase):
         # VOTANTE: Solicita un certificado de firma a la junta electoral
         client_signature_request = self.cliente.create_certificate_request()
         
-        # JUNTA ELECTORAL: Comprueba la solicitud y emite el certificado al votante
+        # JUNTA ELECTORAL: Comprueba la solicitud y emite el certificado al votante. Comprueba la identidad del votante mediante el token.
         client_signature_certificate = self.junta.issue_voter_certificate(self.token, client_signature_request, 365)
         
         # VOTANTE: Valida el certificado emitido por la junta electoral y lo almacena
@@ -159,10 +162,11 @@ class TestCrypto(TestCase):
         # SERVIDOR: Recibe el mensaje del cliente, valida la firma y el certificado del cliente
         # Comprueba si el votante ha votado mediante el hash de su clave pública y, si no ha votado, almacena el voto cifrado en la urna
         self.servidor.recieve_vote(message)
-        
+    ## ----------------------------------------------------------------------------------------------------##
+
         
         
         
 if __name__ == "__main__":
     unittest.main()
-    
+     

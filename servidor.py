@@ -138,7 +138,7 @@ class Servidor:
     
     def recieve_vote(self, message: bytes):
         """Valida el mensaje y, si es el primer voto de ese certificado, lo mete en la urna"""
-        payload_bytes, public_key = self.recieve_validate_client_message(message)
+        payload_bytes, public_key = self.recieve_validate_client_message(message) # Valida certificado y firma del mensaje del voto.
         payload = json.loads(payload_bytes)
         
         if payload.get("election_id") != self.election_id:  # ESTO DEBERÍA COMPROBARSE CON EL ASSOCIATED_DATA
@@ -148,7 +148,7 @@ class Servidor:
         voto = { k: payload[k] for k in ("encrypted_key", "nonce", "ciphertext", "associated_data") }
         
         with self._lock:
-            if huella in self._voted_hashes:
+            if huella in self._voted_hashes: # Si el votante ya ha votado, se rechaza el voto
                 raise ValueError("Este votante ya ha emitido su voto")
             self._voted_hashes.add(huella)
             self._votes.append(voto)
