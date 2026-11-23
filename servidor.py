@@ -1,3 +1,4 @@
+import os
 import threading
 
 from crypto_utils import CryptoUtils
@@ -10,17 +11,42 @@ from cryptography.hazmat.primitives import hashes
 import datetime
 from exceptions import RegisterError
 import json, base64
+from almacenam_claves import save_private_key, load_private_key
 
 
 class Servidor:
-    def __init__(self, election_id: str):
+    def __init__(self, election_id: str, keys_dir: str | None = None, password: str | None = None):
         self.crypto = CryptoUtils()
         self.election_id = election_id
+
+        if keys_dir is not None and not password:
+            raise ValueError("Hace falta una contraseña para proteger las claves del servidor")
+        if keys_dir is not None:
+            os.makedirs(keys_dir, exist_ok=True)
+
         # PAR DE FIRMA. Par de claves usadas para firmar comunicaciones
-        self.sign_private_key, self.sign_public_key = self.crypto.generate_long_term_asymmetric_key_pair() 
+        if keys_dir is not None:
+            sign_path = os.path.join(keys_dir, f"{election_id}_sign.key")
+            if os.path.exists(sign_path):
+                self.sign_private_key = load_private_key(sign_path, password)
+                self.sign_public_key = self.sign_private_key.public_key()
+            else:
+                self.sign_private_key, self.sign_public_key = self.crypto.generate_long_term_asymmetric_key_pair()
+                save_private_key(self.sign_private_key, sign_path, password)
+        else:
+            self.sign_private_key, self.sign_public_key = self.crypto.generate_long_term_asymmetric_key_pair()
 
         # PAR DE CIFRADO. La clave pública del servidor se va a reutilizar para cifrar todos los votos de una convocatoria electoral. La clave privada del servidor se va a reutilizar para descifrar todos los votos.
-        self.encryption_private_key, self.encryption_public_key = self.crypto.generate_rsa_key_pair()
+        if keys_dir is not None:
+            enc_path = os.path.join(keys_dir, f"{election_id}_enc.key")
+            if os.path.exists(enc_path):
+                self.encryption_private_key = load_private_key(enc_path, password)
+                self.encryption_public_key = self.encryption_private_key.public_key()
+            else:
+                self.encryption_private_key, self.encryption_public_key = self.crypto.generate_rsa_key_pair()
+                save_private_key(self.encryption_private_key, enc_path, password)
+        else:
+            self.encryption_private_key, self.encryption_public_key = self.crypto.generate_rsa_key_pair()
         
         # SOLICITUDES DE CERTIFICADOS: claves de firma y claves de cifrado. La junta electoral debe de comprobar que la solicitud es legítima y que cumple con una serie de requisitos antes de emitir el certificado.
         self.encryption_request = self.create_certificate_request(self.encryption_public_key, "encryption")

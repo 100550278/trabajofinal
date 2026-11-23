@@ -1,3 +1,4 @@
+import os
 from inspect import signature
 
 from crypto_utils import CryptoUtils
@@ -6,15 +7,27 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.x509.oid import ExtensionOID, NameOID
 from cryptography.hazmat.primitives import hashes
 import json, base64
+from almacenam_claves import save_private_key, load_private_key
 
 from autenticacion import LONGITUD_RETO
 
 class Cliente:
-    def __init__(self, name: str):
+    def __init__(self, name: str, key_path: str | None = None, password: str | None = None):
         self.crypto = CryptoUtils()
         # PAR DE FIRMA e INICIO DE SESIÓN. Par de claves para firmar las comunicaciones(voto y clave simétrica encriptada) e iniciar sesión en censo. 
-        # futuro: Es posible que el usuario deba de aportar una contraseña. En este caso, este par de claves debe cifrase con la contraseña tras pasarla por una función de derivación de claves.
-        self.signature_private_key, self.signature_public_key = self.crypto.generate_rsa_key_pair() 
+        # Si se proporciona ruta y contraseña, la clave privada se almacena cifrada con Argon2id + AES-256-GCM
+        if key_path is not None:
+            if not password:
+                raise ValueError("Hace falta una contraseña para proteger la clave privada")
+            if os.path.exists(key_path):
+                self.signature_private_key = load_private_key(key_path, password)
+                self.signature_public_key = self.signature_private_key.public_key()
+            else:
+                os.makedirs(os.path.dirname(os.path.abspath(key_path)), exist_ok=True)
+                self.signature_private_key, self.signature_public_key = self.crypto.generate_rsa_key_pair()
+                save_private_key(self.signature_private_key, key_path, password)
+        else:
+            self.signature_private_key, self.signature_public_key = self.crypto.generate_rsa_key_pair() 
 
         # CLAVE DE CIFRADO SIMÉTRICO. Clave usada para encriptar el voto emitido
         self.symmetric_key = self.crypto.generate_sesion_symmetric_key() # Esta clave no se puede reutilizar para cifrar dos votos distintos. La clave simétrica se va a generar de manera aleatoria para cada voto que se quiera cifrar.
@@ -26,6 +39,8 @@ class Cliente:
         # CERTIFICADOS OBTENIDOS: certificado de confianza preinstalado y certificado de firma.
         self.root_certificate = self.crypto.load_trusted_root_certificate()
         self.signature_certificate = None
+
+
         
     
     def b64(self, x: bytes) -> str:

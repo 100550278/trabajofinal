@@ -1,8 +1,11 @@
 import unittest
+import os
 from unittest import TestCase
 
 import sys
 from pathlib import Path
+
+from exceptions import KeyStorageError
 
 # Añade la carpeta raíz (Trabajo_Cripto) al path de Python
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -159,6 +162,50 @@ class TestCrypto(TestCase):
         # SERVIDOR: Recibe el mensaje del cliente, valida la firma y el certificado del cliente
         # Comprueba si el votante ha votado mediante el hash de su clave pública y, si no ha votado, almacena el voto cifrado en la urna
         self.servidor.recieve_vote(message)
+
+    def test_persistencia_claves_entidades(self):
+        """Comprueba que JuntaElectoral, Servidor y Cliente guardan y recargan sus claves privadas cifradas"""
+        pwd = "Password-Segura-2026!"
+        with tempfile.TemporaryDirectory() as tmpdir:
+            junta_path = os.path.join(tmpdir, "junta.key")
+            servidor_dir = os.path.join(tmpdir, "servidor")
+            cliente_path = os.path.join(tmpdir, "cliente.key")
+
+            # Primera creación: genera y guarda las claves en disco
+            junta1 = JuntaElectoral("eleccion_persist", self.censo, key_path=junta_path, password=pwd)
+            servidor1 = Servidor("eleccion_persist", keys_dir=servidor_dir, password=pwd)
+            cliente1 = Cliente("alice", key_path=cliente_path, password=pwd)
+
+            # Segunda creación: debe recargar las mismas claves desde disco
+            junta2 = JuntaElectoral("eleccion_persist", self.censo, key_path=junta_path, password=pwd)
+            servidor2 = Servidor("eleccion_persist", keys_dir=servidor_dir, password=pwd)
+            cliente2 = Cliente("alice", key_path=cliente_path, password=pwd)
+
+            self.assertEqual(
+                self.crypto.public_key_to_pem(junta1.sign_public_key),
+                self.crypto.public_key_to_pem(junta2.sign_public_key),
+            )
+            self.assertEqual(
+                self.crypto.public_key_to_pem(servidor1.sign_public_key),
+                self.crypto.public_key_to_pem(servidor2.sign_public_key),
+            )
+            self.assertEqual(
+                self.crypto.public_key_to_pem(servidor1.encryption_public_key),
+                self.crypto.public_key_to_pem(servidor2.encryption_public_key),
+            )
+            self.assertEqual(
+                self.crypto.public_key_to_pem(cliente1.signature_public_key),
+                self.crypto.public_key_to_pem(cliente2.signature_public_key),
+            )
+
+    def test_persistencia_claves_contrasena_incorrecta(self):
+        """Comprueba que cargar la clave guardada con una contraseña incorrecta lanza KeyStorageError"""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            cliente_path = os.path.join(tmpdir, "cliente.key")
+            Cliente("alice", key_path=cliente_path, password="Password-Correcta-1!")
+
+            with self.assertRaises(KeyStorageError):
+                Cliente("alice", key_path=cliente_path, password="Password-Incorrecta-1!")
         
         
         

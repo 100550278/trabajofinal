@@ -9,12 +9,24 @@ import secrets
 import os 
 from autenticacion import Votante, RegistroCenso
 from exceptions import AuthError, RegisterError
+from almacenam_claves import save_private_key, load_private_key
 
 class JuntaElectoral:
-    def __init__(self, election_id: str, censo: RegistroCenso):
+    def __init__(self, election_id: str, censo: RegistroCenso, key_path: str | None = None, password: str | None = None):
         self.crypto = CryptoUtils()
         # PAR DE FIRMA. Par de claves usadas para emitir el certificado raíz autofirmado.
-        self.sign_private_key, self.sign_public_key = self.crypto.generate_long_term_asymmetric_key_pair() 
+        if key_path is not None:
+            if not password:
+                raise ValueError("Se requiere una contraseña para proteger la clave privada de la Junta Electoral.")
+            if os.path.exists(key_path):
+                self.sign_private_key = load_private_key(key_path, password)
+                self.sign_public_key = self.sign_private_key.public_key()
+            else:
+                os.makedirs(os.path.dirname(os.path.abspath(key_path)), exist_ok=True)
+                self.sign_private_key, self.sign_public_key = self.crypto.generate_long_term_asymmetric_key_pair()
+                save_private_key(self.sign_private_key, key_path, password)
+        else:
+            self.sign_private_key, self.sign_public_key = self.crypto.generate_long_term_asymmetric_key_pair()
         
         # CERTIFICADO AUTOFIRMADO DE CONFIANZA. Este certificado se preinstala en todos los clientes.
         self.root_certificate = self.issue_root_certificate()
