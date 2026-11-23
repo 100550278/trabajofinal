@@ -179,6 +179,29 @@ class Servidor:
             self._voted_hashes.add(huella)
             self._votes.append(voto)
 
+    def count_votes(self) -> dict[str, int]:
+        """Descifra todos los votos almacenados en la urna y devuelve el recuento por opción"""
+        resultados = Counter()
+        expected_aad = self.election_id.encode()
+
+        with self._lock:
+            votos_copia = list(self._votes)
+
+        for voto in votos_copia:
+            encrypted_key = base64.b64decode(voto["encrypted_key"])
+            nonce = base64.b64decode(voto["nonce"])
+            ciphertext = base64.b64decode(voto["ciphertext"])
+
+            # Desciframos la clave simétrica con la clave privada RSA del servidor
+            symmetric_key = self.decrypt_symmetric_key(encrypted_key)
+
+            # Desciframos el voto forzando el election_id del servidor como AAD
+            # Si alguien manipuló el ciphertext, el nonce o el election_id, lanzará InvalidTag
+            opcion = self.decrypt_vote(symmetric_key, nonce, ciphertext, expected_aad)
+            resultados[opcion] += 1
+
+        return dict(resultados)
+
         
     
     

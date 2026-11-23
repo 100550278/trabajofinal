@@ -19,12 +19,11 @@ class CryptoUtils:
         symmetric_key = self.aesgcm.generate_key(bit_length=256)
         return symmetric_key
 
-    def encrypt_vote(self, key, vote):
+    def encrypt_vote(self, key, vote, associated_data: bytes | None = None):
             aesgcm = self.aesgcm(key) # La clave simétrica debe de ser proporcionada por el votante. Dentro del esquema de cifrado híbrido, la clave simétrica debe de ser cifrada con la clave pública del servidor. 
 
             nonce = os.urandom(12)  # Generar un nonce aleatorio de 12 bytes. Se usa os por recomendación de la documentación oficial de cryptography.
 
-            associated_data = None # PROVISIONAL. Los datos asociados deben de ser conocidos por la junta electoral a la hora de descifrar.  
             ciphertext = aesgcm.encrypt(nonce, vote.encode(), associated_data)
     
             return nonce, ciphertext

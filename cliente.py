@@ -74,7 +74,11 @@ class Cliente:
 
     def encrypt_vote_key(self, vote, server_public_key):
         """Cifrar el voto utilizando la clave simétrica"""
-        nonce, ciphertext = self.crypto.encrypt_vote(self.symmetric_key, vote)
+        if election_id is not None:
+            aad = election_id.encode()
+        else:
+            aad = None
+        nonce, ciphertext = self.crypto.encrypt_vote(self.symmetric_key, vote, associated_data=aad)
 
         # Cifrar la clave simétrica utilizando la clave pública del servidor
         self.encrypted_session_symmetric_key = self.crypto.encrypt_symmetric_key(server_public_key, self.symmetric_key)

@@ -159,12 +159,15 @@ class TestCrypto(TestCase):
         self.cliente.validate_key_certificate_pair(encryption_certificate, encryption_public_key)
         
         # CLIENTE: Cifra clave simética utilizada en el cifrado del voto utilizando la clave pública de cifrado del servidor y construye el mensaje que se va a enviar al servidor
-        nonce, voto_cifrado = self.cliente.encrypt_vote_key("Test", encryption_public_key)
+        nonce, voto_cifrado = self.cliente.encrypt_vote_key("Test", encryption_public_key, "test")
         message = self.cliente.build_vote_message(nonce, voto_cifrado, "test")
         
         # SERVIDOR: Recibe el mensaje del cliente, valida la firma y el certificado del cliente
         # Comprueba si el votante ha votado mediante el hash de su clave pública y, si no ha votado, almacena el voto cifrado en la urna
         self.servidor.recieve_vote(message)
+
+        resultados = self.servidor.count_votes()
+        self.assertEqual(resultados, {"Test": 1})
 
     def test_persistencia_claves_entidades(self):
         """Comprueba que JuntaElectoral, Servidor y Cliente guardan y recargan sus claves privadas cifradas"""
