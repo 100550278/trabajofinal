@@ -1,3 +1,5 @@
+import threading
+
 from crypto_utils import CryptoUtils
 from cryptography.hazmat.primitives import serialization
 from cryptography import x509
@@ -28,6 +30,12 @@ class Servidor:
         self.root_certificate = self.crypto.load_trusted_root_certificate()
         self.encryption_certificate = None
         self.signature_certificate = None
+        
+        # ALMACENAMIENTO y CONTROL DE VOTOS: Se almacenan los votos cifrados y se controla que cada votante solo pueda votar una vez.
+        self._lock = threading.Lock()
+        self._voted_hashes: set[str] = set()  # Almacena los hashes de las claves públicas correspondientes a los certificados de los votantes. La junta comprueba que solo se emite un certificado por votante que todavía no ha votado.
+                                              # Un set se elimina al reiniciar el servidor, pero es apropiado para los requisitos de la práctica.
+        self._votes: list[dict] = []  # Almacena los votos cifrados junto con el nonce y la clave simétrica cifrada. Cada voto se almacena como un diccionario con las claves: "encrypted_key", "nonce", "ciphertext", "associated_data"
 
     @staticmethod
     def _build_name(common_name: str) -> x509.Name:
@@ -116,7 +124,7 @@ class Servidor:
         cert_pem = base64.b64decode(message_data["certificate"])
         
         # Validar el certificado del cliente
-        self.crypto.verify_certificate(cert_pem, self.root_certificate.public_bytes(serialization.Encoding.PEM))
+        self.crypto.verify_certificate(cert_pem, self.root_certificate.public_bytes(serialization.Encoding.PEM)) # Verificar que el certificado ha sido emitido por la junta electoral
         self.crypto.verify_certificate_porpuse(cert_pem, "signature")  # Verificar que el certificado es de firma        
         # Cargar el certificado del cliente
         cert = x509.load_pem_x509_certificate(cert_pem)
@@ -126,8 +134,25 @@ class Servidor:
         if not self.crypto.verify_signature(public_key, signature, payload_bytes):
             raise ValueError("Firma inválida")
         
-        return payload_bytes
-            
+        return payload_bytes, public_key
+    
+    def recieve_vote(self, message: bytes):
+        """Valida el mensaje y, si es el primer voto de ese certificado, lo mete en la urna"""
+        payload_bytes, public_key = self.recieve_validate_client_message(message)
+        payload = json.loads(payload_bytes)
+        
+        if payload.get("election_id") != self.election_id:  # ESTO DEBERÍA COMPROBARSE CON EL ASSOCIATED_DATA
+            raise ValueError("El voto no corresponde a esta convocatoria")
+        
+        huella = self.crypto.public_key_fingerprint(public_key)
+        voto = { k: payload[k] for k in ("encrypted_key", "nonce", "ciphertext", "associated_data") }
+        
+        with self._lock:
+            if huella in self._voted_hashes:
+                raise ValueError("Este votante ya ha emitido su voto")
+            self._voted_hashes.add(huella)
+            self._votes.append(voto)
+
         
     
     

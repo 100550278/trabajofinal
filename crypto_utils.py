@@ -175,3 +175,14 @@ class CryptoUtils:
             + b"|"
             + challenge
         )
+        
+    def public_key_fingerprint(self, public_key) -> str:
+        """Huella SHA-256 de la clave pública asociada a un certificado
+        Se usa para evitar el doble voto"""
+        der = public_key.public_bytes(
+            serialization.Encoding.DER,
+            serialization.PublicFormat.SubjectPublicKeyInfo,
+        )
+        digest = hashes.Hash(hashes.SHA256())
+        digest.update(der)
+        return digest.finalize().hex()

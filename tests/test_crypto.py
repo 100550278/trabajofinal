@@ -18,7 +18,6 @@ from autenticacion import Votante, RegistroCenso
 class TestCrypto(TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.servidor = Servidor("test")
         cls.crypto = CryptoUtils()
         
     def setUp(self):
@@ -26,6 +25,7 @@ class TestCrypto(TestCase):
         self.junta = JuntaElectoral("test", self.censo)
         self.root_pem = self.junta.root_certificate.public_bytes(serialization.Encoding.PEM)  # Cargar el certificado raíz preinstalado en todos los clientes
         self.root_cert = x509.load_pem_x509_certificate(self.root_pem)  # Cargar el certificado raíz como objeto x509
+        self.servidor = Servidor("test")
         self.cliente = Cliente("nombre_test")
         self.censo.register("nombre_test","contaseñaMAYÚSCULAS123@", self.cliente.signature_public_key.public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo))
         reto = self.censo.begin_login("nombre_test", "contaseñaMAYÚSCULAS123@")
@@ -119,7 +119,7 @@ class TestCrypto(TestCase):
         server_public_key = self.servidor.send_public_key()
         nonce, voto_cifrado = self.cliente.encrypt_vote_key(message, server_public_key)
         
-        message = self.cliente.build_vote_message(nonce, voto_cifrado, "election_id")
+        message = self.cliente.build_vote_message(nonce, voto_cifrado, "test")
         
         self.assertTrue(self.servidor.recieve_validate_client_message(message))
     
@@ -154,10 +154,11 @@ class TestCrypto(TestCase):
         
         # CLIENTE: Cifra clave simética utilizada en el cifrado del voto utilizando la clave pública de cifrado del servidor y construye el mensaje que se va a enviar al servidor
         nonce, voto_cifrado = self.cliente.encrypt_vote_key("Test", encryption_public_key)
-        message = self.cliente.build_vote_message(nonce, voto_cifrado, "election_id")
+        message = self.cliente.build_vote_message(nonce, voto_cifrado, "test")
         
         # SERVIDOR: Recibe el mensaje del cliente, valida la firma y el certificado del cliente
-        self.servidor.recieve_validate_client_message(message)
+        # Comprueba si el votante ha votado mediante el hash de su clave pública y, si no ha votado, almacena el voto cifrado en la urna
+        self.servidor.recieve_vote(message)
         
         
         

@@ -39,10 +39,11 @@ class Cliente:
             raise ValueError("El voto, el nonce o la clave simétrica cifrada no pueden ser None.")
         
         payload = {
-            "election_id": election_id,
+            "election_id": election_id, # CREO QUE ESTO SE DEBERÍA ELIMINAR.
             "encrypted_key": self.b64(self.encrypted_session_symmetric_key),
             "nonce": self.b64(nonce),
             "ciphertext": self.b64(ciphertext),
+            "associated_data": self.b64(election_id.encode()),  # Se envía el election_id como associated_data para que el servidor pueda verificar la integridad del mensaje y que no se ha modificado el election_id.
      }
         payload_bytes = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
 
