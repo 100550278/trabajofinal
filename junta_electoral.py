@@ -90,7 +90,7 @@ class JuntaElectoral:
             now = datetime.datetime.now(datetime.timezone.utc)
             cert = (
                 x509.CertificateBuilder()
-                .subject_name(name) # El certificado es emitido sobre el nombre del solicitante
+                .subject_name(name) # El certificado es emitido sobre el pseudonimo del solicitante
                 .issuer_name(self.root_certificate.subject) # El certificado es emitido por la JUNTA ELECTORAL
                 .public_key(public_key) # El certificado es emitido sobre la clave pública del solicitante
                 .serial_number(x509.random_serial_number())
@@ -109,6 +109,7 @@ class JuntaElectoral:
         La junta electoral debe comprobar que está bien formado y que cumple con una serie de requisitos"""
         key_usage, public_key = self.check_CSR_validity(csr_pem) # Comprobar que la CSR está bien formada.
         
+        # IMPORTANTE: no existe autenticación entre el servidor y la junta electoral. Se asume que el servidor es de confianza y que no va a intentar suplantar a otro servidor.
         pseudonimo = secrets.token_hex(16) 
         name = self._build_name(f"Servidor {pseudonimo}")
         
@@ -116,7 +117,7 @@ class JuntaElectoral:
             now = datetime.datetime.now(datetime.timezone.utc)
             cert = (
                 x509.CertificateBuilder()
-                .subject_name(name) # El certificado es emitido sobre el nombre del solicitante
+                .subject_name(name) # El certificado es emitido sobre el pseudonimo del solicitante
                 .issuer_name(self.root_certificate.subject) # El certificado es emitido por la JUNTA ELECTORAL
                 .public_key(public_key) # El certificado es emitido sobre la clave pública del solicitante
                 .serial_number(x509.random_serial_number())
