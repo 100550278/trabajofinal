@@ -128,9 +128,10 @@ class CryptoUtils:
         # Lanza excepción si no lo firmó la raíz de confianza
         cert.verify_directly_issued_by(root)
         
-        ## bc = cert.extensions.get_extension_for_class(x509.BasicConstraints).value
-        ##if bc.ca:
-        ##  raise ValueError("Un certificado de entidad final no puede ser CA")
+        if cert != root:
+            bc = cert.extensions.get_extension_for_class(x509.BasicConstraints).value
+            if bc.ca:
+                raise ValueError("Un certificado de entidad final no puede ser CA")
 
         # Verifica la fecha de expiración 
         now = datetime.datetime.now(datetime.timezone.utc)

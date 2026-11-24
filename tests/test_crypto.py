@@ -1,5 +1,6 @@
 import unittest
 import os
+import tempfile
 from unittest import TestCase
 
 import sys

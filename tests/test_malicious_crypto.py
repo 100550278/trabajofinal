@@ -3,9 +3,10 @@ from unittest import TestCase
 import sys
 from pathlib import Path
 
-from trabajofinal.tests.atack_crypto import Attacker
+from tests.atack_crypto import Attacker
 
 # Añade la carpeta raíz (Trabajo_Cripto) al path de Python
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from crypto_utils import CryptoUtils

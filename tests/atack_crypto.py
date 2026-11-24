@@ -10,7 +10,7 @@ import datetime
 import os
 
 from exceptions import RegisterError
-from trabajofinal.crypto_utils import CryptoUtils
+from crypto_utils import CryptoUtils
 
 class Attacker():
     def __init__(self):

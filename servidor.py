@@ -12,6 +12,7 @@ import datetime
 from exceptions import RegisterError
 import json, base64
 from almacenam_claves import save_private_key, load_private_key
+from collections import Counter
 
 
 class Servidor:

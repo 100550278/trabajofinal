@@ -72,8 +72,9 @@ class Cliente:
         return json.dumps(message).encode()
     
 
-    def encrypt_vote_key(self, vote, server_public_key):
+    def encrypt_vote_key(self, vote, server_public_key, election_id: str | None = None):
         """Cifrar el voto utilizando la clave simétrica"""
+        self.symmetric_key = self.crypto.generate_sesion_symmetric_key()
         if election_id is not None:
             aad = election_id.encode()
         else:

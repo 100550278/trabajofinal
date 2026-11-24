@@ -67,7 +67,8 @@ class TestAlmacenClaves(unittest.TestCase):
     def test_salt_y_nonce_distintos_en_cada_guardado(self):
         otro = os.path.join(self.tmp.name, "otra.json")
         save_private_key(self.priv, otro, PASSWORD)
-        a, b = json.load(open(self.path)), json.load(open(otro))
+        with open(self.path) as f1, open(otro) as f2:
+            a, b = json.load(f1), json.load(f2)
         self.assertNotEqual(a["salt"], b["salt"])
         self.assertNotEqual(a["nonce"], b["nonce"])
         self.assertNotEqual(a["ciphertext"], b["ciphertext"])
