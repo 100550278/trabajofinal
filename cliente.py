@@ -117,7 +117,7 @@ class Cliente:
             x509.CertificateSigningRequestBuilder()
             .add_extension(key_usage, critical=True)
             .subject_name(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, self.name)])) # Omitimos un gran número de atributos porque la gran mayoría de ellos serán establecidos por la junta electoral. Copiar atributos del soliciante sería una vulnerabildiad.
-            .sign(self.signature_private_key, hashes.SHA256()) # Se firma con la clave privada, lo que a su vez prueba la posesión de la clave pública a la junta electoral                       
+            .sign(self.signature_private_key, hashes.SHA256()) # Se firma con la clave privada, lo que a su vez prueba la posesión de la clave pública a la junta electoral                        # type: ignore
         )
         return csr.public_bytes(serialization.Encoding.PEM)
     

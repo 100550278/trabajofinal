@@ -129,8 +129,11 @@ class CryptoUtils:
         cert.verify_directly_issued_by(root)
         
         if cert != root:
-            bc = cert.extensions.get_extension_for_class(x509.BasicConstraints).value
-            if bc.ca:
+            try:
+                bc = cert.extensions.get_extension_for_class(x509.BasicConstraints).value
+            except x509.ExtensionNotFound:
+                bc = None
+            if bc and bc.ca:
                 raise ValueError("Un certificado de entidad final no puede ser CA")
 
         # Verifica la fecha de expiración 

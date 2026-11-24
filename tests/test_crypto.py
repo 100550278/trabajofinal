@@ -6,8 +6,6 @@ from unittest import TestCase
 import sys
 from pathlib import Path
 
-from exceptions import KeyStorageError
-
 # Añade la carpeta raíz (Trabajo_Cripto) al path de Python
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -18,6 +16,7 @@ from cryptography.hazmat.primitives import serialization
 from cryptography import x509
 from junta_electoral import JuntaElectoral
 from autenticacion import Votante, RegistroCenso
+from exceptions import KeyStorageError
 
 class TestCrypto(TestCase):
     @classmethod
@@ -29,7 +28,7 @@ class TestCrypto(TestCase):
         self.junta = JuntaElectoral("test", self.censo)
         self.root_pem = self.junta.root_certificate.public_bytes(serialization.Encoding.PEM)  # Cargar el certificado raíz preinstalado en todos los clientes
         self.root_cert = x509.load_pem_x509_certificate(self.root_pem)  # Cargar el certificado raíz como objeto x509
-        self.servidor = Servidor("test")
+        self.servidor = Servidor("test","contraseñaTEST123!")
         self.cliente = Cliente("nombre_test")
         self.censo.register("nombre_test","contaseñaMAYÚSCULAS123@", self.cliente.signature_public_key.public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo))
         reto = self.censo.begin_login("nombre_test", "contaseñaMAYÚSCULAS123@")

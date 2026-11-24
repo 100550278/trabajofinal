@@ -326,7 +326,7 @@ class RegistroCenso:
                     "Este votante ya ha recibido un certificado de firma"
                 )
 
-            #marcar certificado como emitido y eliminar sesion
+            # Marcar certificado como emitido
             votante.issued_certificate = True
 
         logger.info("Certificado de firma emitido")

@@ -53,7 +53,7 @@ class JuntaElectoral:
             x509.CertificateBuilder()
             .subject_name(name)
             .issuer_name(name)  # subject == issuer: autofirmado
-            .public_key(self.sign_public_key)
+            .public_key(self.sign_public_key) # type: ignore
             .serial_number(x509.random_serial_number())
             .not_valid_before(now)
             .not_valid_after(now + datetime.timedelta(days=validity_days))
@@ -67,7 +67,7 @@ class JuntaElectoral:
                 ),
                 critical=True,
             )
-            .sign(self.sign_private_key, hashes.SHA256())
+            .sign(self.sign_private_key, hashes.SHA256()) #type: ignore
         )
         
     def store_root_certificate(self, root_certificate: x509.Certificate):
@@ -98,7 +98,8 @@ class JuntaElectoral:
                 .not_valid_after(now + datetime.timedelta(days=validity_days))
                 .add_extension(x509.BasicConstraints(ca=False, path_length=None), critical=True)
                 .add_extension(key_usage, critical=True)
-            ).sign(self.sign_private_key, hashes.SHA256()) # Se firma con la clave privada de firma de la junta electoral. Esto le brinda autenticidad al certificado emitido
+            ).sign(self.sign_private_key, hashes.SHA256()) # type: ignore
+            # Se firma con la clave privada de firma de la junta electoral. Esto le brinda autenticidad al certificado emitido
             return cert.public_bytes(serialization.Encoding.PEM) # IMPORTANTE: Este certificado debe de ser comprobado por el votante: comprobar que ha sido emitido por la junta electoral
         except Exception as e:
             self.censo_electoral.release_certificate_right(user_id) # Si ocurre un error al emitir el certificado, se revoca el intento del votante a recibir un certificado de firma para que pueda intentarlo de nuevo. 
@@ -113,6 +114,7 @@ class JuntaElectoral:
         pseudonimo = secrets.token_hex(16) 
         name = self._build_name(f"Servidor {pseudonimo}")
         
+        # IMPORTANTE: La junta electoral no hace ninguna comprobación sobre la clave pública del servidor. El servidor puede pedir el certificado sobre cualquier clave pública.
         try:
             now = datetime.datetime.now(datetime.timezone.utc)
             cert = (
@@ -125,7 +127,8 @@ class JuntaElectoral:
                 .not_valid_after(now + datetime.timedelta(days=validity_days))
                 .add_extension(x509.BasicConstraints(ca=False, path_length=None), critical=True)
                 .add_extension(key_usage, critical=True)
-            ).sign(self.sign_private_key, hashes.SHA256()) # Se firma con la clave privada de firma de la junta electoral. Esto le brinda autenticidad al certificado emitido
+            ).sign(self.sign_private_key, hashes.SHA256()) # type: ignore
+            # Se firma con la clave privada de firma de la junta electoral. Esto le brinda autenticidad al certificado emitido
             return cert.public_bytes(serialization.Encoding.PEM) # IMPORTANTE: Este certificado debe de ser comprobado por el servidor: comprobar que ha sido emitido por la junta electoral
         except Exception as e:
             raise RegisterError(f"Error al emitir el certificado: {e}")
@@ -156,6 +159,10 @@ class JuntaElectoral:
         
         if key_usage.key_cert_sign or key_usage.crl_sign:
             raise RegisterError("No está permitido emitir certificados de votante con privilegios de CA")
+        
+        for ext in csr.extensions:
+            if isinstance(ext.value, x509.BasicConstraints):
+                raise RegisterError("No está permitido emitir certificados de votante con privilegios de CA")
         
         # Verificar la firma del certificado (prueba de posesión de la clave privada)
         if not csr.is_signature_valid:

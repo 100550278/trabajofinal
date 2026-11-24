@@ -1,3 +1,4 @@
+from collections import Counter
 import os
 import threading
 
@@ -12,16 +13,13 @@ import datetime
 from exceptions import RegisterError
 import json, base64
 from almacenam_claves import save_private_key, load_private_key
-from collections import Counter
 
 
 class Servidor:
-    def __init__(self, election_id: str, keys_dir: str | None = None, password: str | None = None):
+    def __init__(self, election_id: str, password: str, keys_dir: str | None = None):
         self.crypto = CryptoUtils()
         self.election_id = election_id
 
-        if keys_dir is not None and not password:
-            raise ValueError("Hace falta una contraseña para proteger las claves del servidor")
         if keys_dir is not None:
             os.makedirs(keys_dir, exist_ok=True)
 
@@ -127,7 +125,7 @@ class Servidor:
             x509.CertificateSigningRequestBuilder()
             .subject_name(x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, self.election_id)])) # Omitimos un gran número de atributos porque la gran mayoría de ellos serán establecidos por la junta electoral. Copiar atributos del soliciante sería una vulnerabildiad.
             .add_extension(key_usage, critical=True)
-            .sign(private_key, hashes.SHA256()) # Se firma con la clave privada, lo que a su vez prueba su posesión al servidor                          
+            .sign(private_key, hashes.SHA256()) # Se firma con la clave privada, lo que a su vez prueba su posesión al servidor                           # type: ignore
         )
         return csr.public_bytes(serialization.Encoding.PEM)
     
