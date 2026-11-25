@@ -143,9 +143,15 @@ class Servidor:
         cert = x509.load_pem_x509_certificate(cert_pem)
         key_usage = cert.extensions.get_extension_for_oid(ExtensionOID.KEY_USAGE).value
         if isinstance(key_usage, x509.KeyUsage) and key_usage.key_encipherment:
+            if self.crypto.public_key_to_pem(cert.public_key()) != self.crypto.public_key_to_pem(self.encryption_public_key):
+                raise ValueError("El certificado de cifrado no corresponde a la clave pública del servidor.")
             self.encryption_certificate = cert
-        else:
+        elif isinstance(key_usage, x509.KeyUsage) and key_usage.digital_signature:
+            if self.crypto.public_key_to_pem(cert.public_key()) != self.crypto.public_key_to_pem(self.sign_public_key):
+                raise ValueError("El certificado de firma no corresponde a la clave pública del servidor.")
             self.signature_certificate = cert
+        else:
+            raise ValueError("El certificado recibido no tiene un uso de clave válido.")
         return True
     
     def recieve_validate_client_message(self, message: bytes):
@@ -188,7 +194,6 @@ class Servidor:
 
     def count_votes(self) -> dict[str, int]:
         """Descifra todos los votos almacenados en la urna y devuelve el recuento por opción"""
-        ## REVISAR ## 
         resultados = Counter()
         expected_aad = self.election_id.encode()
 
@@ -209,9 +214,9 @@ class Servidor:
                 opcion = self.decrypt_vote(symmetric_key, nonce, ciphertext, expected_aad)
                 resultados[opcion] += 1
             except (InvalidTag, ValueError) as e:
-                logger.warning("Error al descifrar un voto: %s", e)
-                # PUEDE SER QUE QUERAMOS CONTABILIZAR EL NÚMERO DE VOTOS NULOS. 
-                continue  # Ignorar votos que no se puedan descifrar correctamente
+                logger.warning("Error al descifrar un voto (contabilizado como nulo): %s", e)
+                resultados["Voto nulo"] += 1
+                continue
 
         return dict(resultados)
 

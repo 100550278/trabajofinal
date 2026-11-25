@@ -1,0 +1,48 @@
+16:23:13 [evoto.crypto] === FASE 1: CREACIÓN DE ENTIDADES Y CLAVES DE INFRAESTRUCTURA ===
+16:23:13 [evoto.crypto] Junta Electoral: clave privada de firma creada (RSA-4096)
+16:23:13 [evoto.keys] Clave RSAPrivateKey guardada: AES-256-GCM, KDF Argon2id (t=3, m=65536 KiB, p=4)
+16:23:13 [evoto.crypto] Junta Electoral: certificado raíz autofirmado emitido (CN='Junta Electoral - Raíz')
+16:23:14 [evoto.crypto] Servidor (elecciones-2026): clave privada de firma creada (RSA-4096)
+16:23:14 [evoto.keys] Clave RSAPrivateKey guardada: AES-256-GCM, KDF Argon2id (t=3, m=65536 KiB, p=4)
+16:23:14 [evoto.crypto] Servidor (elecciones-2026): clave privada de cifrado creada (RSA-2048)
+16:23:14 [evoto.keys] Clave RSAPrivateKey guardada: AES-256-GCM, KDF Argon2id (t=3, m=65536 KiB, p=4)
+16:23:14 [evoto.crypto] === FASE 2: EMISIÓN DE CERTIFICADOS DEL SERVIDOR ===
+16:23:14 [evoto.crypto] Junta Electoral: certificado de firma emitido para servidor (CN='Servidor 9196c84dd9ee034419f9da8024288fe5')
+16:23:14 [evoto.crypto] Junta Electoral: certificado de cifrado emitido para servidor (CN='Servidor 8ff5a0d0617d7e261983fae7fde9d78b')
+16:23:14 [evoto.crypto] === FASE 3: CREACIÓN DE CLAVES Y CERTIFICADOS DE VOTANTES ===
+16:23:14 [evoto.crypto] Votante 'fernando': clave privada de firma creada (RSA-2048)
+16:23:14 [evoto.keys] Clave RSAPrivateKey guardada: AES-256-GCM, KDF Argon2id (t=3, m=65536 KiB, p=4)
+16:23:14 [evoto.auth] Votante registrado (hash Argon2id, clave RSA-2048)
+16:23:14 [evoto.auth] Certificado de firma emitido
+16:23:14 [evoto.crypto] Junta Electoral: certificado de firma emitido para votante (CN='Votante 99c15837d144100c409475ea27f97d32')
+16:23:14 [evoto.crypto] Votante 'federica': clave privada de firma creada (RSA-2048)
+16:23:14 [evoto.keys] Clave RSAPrivateKey guardada: AES-256-GCM, KDF Argon2id (t=3, m=65536 KiB, p=4)
+16:23:14 [evoto.auth] Votante registrado (hash Argon2id, clave RSA-2048)
+16:23:14 [evoto.auth] Certificado de firma emitido
+16:23:14 [evoto.crypto] Junta Electoral: certificado de firma emitido para votante (CN='Votante e67436de3f144873d981a0707962dd6d')
+16:23:14 [evoto.crypto] Votante 'elisa': clave privada de firma creada (RSA-2048)
+16:23:14 [evoto.keys] Clave RSAPrivateKey guardada: AES-256-GCM, KDF Argon2id (t=3, m=65536 KiB, p=4)
+16:23:14 [evoto.auth] Votante registrado (hash Argon2id, clave RSA-2048)
+16:23:14 [evoto.auth] Certificado de firma emitido
+16:23:14 [evoto.crypto] Junta Electoral: certificado de firma emitido para votante (CN='Votante 2d8bccd1513775cfe012c5f647f3580b')
+16:23:14 [evoto.crypto] Votante 'gabriel': clave privada de firma creada (RSA-2048)
+16:23:14 [evoto.keys] Clave RSAPrivateKey guardada: AES-256-GCM, KDF Argon2id (t=3, m=65536 KiB, p=4)
+16:23:14 [evoto.auth] Votante registrado (hash Argon2id, clave RSA-2048)
+16:23:15 [evoto.auth] Certificado de firma emitido
+16:23:15 [evoto.crypto] Junta Electoral: certificado de firma emitido para votante (CN='Votante 34389471642738ea33c830abf469114b')
+16:23:15 [evoto.crypto] Votante 'pedro': clave privada de firma creada (RSA-2048)
+16:23:15 [evoto.keys] Clave RSAPrivateKey guardada: AES-256-GCM, KDF Argon2id (t=3, m=65536 KiB, p=4)
+16:23:15 [evoto.auth] Votante registrado (hash Argon2id, clave RSA-2048)
+16:23:15 [evoto.auth] Certificado de firma emitido
+16:23:15 [evoto.crypto] Junta Electoral: certificado de firma emitido para votante (CN='Votante 9773a1e8ab2622e9b21d467c69a29ca0')
+16:23:15 [evoto.crypto] === FASE 4: CIFRADO Y FIRMA DE VOTOS ===
+16:23:15 [evoto.crypto] Votante 'fernando': clave simétrica de sesión creada (AES-256) y cifrada con RSA-OAEP
+16:23:15 [evoto.auth] Derecho de voto consumido
+16:23:15 [evoto.crypto] Votante 'federica': clave simétrica de sesión creada (AES-256) y cifrada con RSA-OAEP
+16:23:15 [evoto.auth] Derecho de voto consumido
+16:23:15 [evoto.crypto] Votante 'elisa': clave simétrica de sesión creada (AES-256) y cifrada con RSA-OAEP
+16:23:15 [evoto.auth] Derecho de voto consumido
+16:23:15 [evoto.crypto] Votante 'gabriel': clave simétrica de sesión creada (AES-256) y cifrada con RSA-OAEP
+16:23:15 [evoto.auth] Derecho de voto consumido
+16:23:15 [evoto.crypto] Votante 'pedro': clave simétrica de sesión creada (AES-256) y cifrada con RSA-OAEP
+16:23:15 [evoto.auth] Derecho de voto consumido

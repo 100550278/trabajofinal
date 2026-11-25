@@ -35,7 +35,7 @@ class Cliente:
             logger.info("Votante '%s': clave privada de firma creada (RSA-2048)", name)
 
         # CLAVE DE CIFRADO SIMÉTRICO. Clave usada para encriptar el voto emitido
-        self.symmetric_key = self.crypto.generate_sesion_symmetric_key() # Esta clave no se puede reutilizar para cifrar dos votos distintos. La clave simétrica se va a generar de manera aleatoria para cada voto que se quiera cifrar.
+        self.symmetric_key = None
         self.encrypted_session_symmetric_key = None
 
         # PARÁMETROS DEL CLIENTE. Estos atributos se usarán para especificar los atributos de los certificados x509
@@ -59,7 +59,6 @@ class Cliente:
             raise ValueError("El voto, el nonce o la clave simétrica cifrada no pueden ser None.")
         
         payload = {
-            "election_id": election_id, # CREO QUE ESTO SE DEBERÍA ELIMINAR.
             "encrypted_key": self.b64(self.encrypted_session_symmetric_key),
             "nonce": self.b64(nonce),
             "ciphertext": self.b64(ciphertext),
@@ -131,12 +130,11 @@ class Cliente:
         """Validar el certificado de firma emitido por la junta electoral al votante"""
         # Esta función solo se utiliza cuando se recibe únicamente un certificado
         self.crypto.verify_certificate(cert_pem, self.root_certificate.public_bytes(serialization.Encoding.PEM))
-        # Si la validación es correcta, se almacena el certificado en el cliente
+        cert = x509.load_pem_x509_certificate(cert_pem)
+        self.validate_key_certificate_pair(cert_pem, self.signature_public_key) # Comprobamos que el certificado recibido corresponde a la clave pública del votante
+        # Comprobamos que el certificado recibido es un certificado de firma
+        self.crypto.verify_certificate_porpuse(cert_pem, "signature")
         if self.signature_certificate is None:
-            cert = x509.load_pem_x509_certificate(cert_pem)
-            self.validate_key_certificate_pair(cert_pem, self.signature_public_key) # Comprobamos que el certificado recibido corresponde a la clave pública del votante
-            # Comprobamos que el certificado recibido es un certificado de firma
-            self.crypto.verify_certificate_porpuse(cert_pem, "signature")
             self.signature_certificate = cert
         return True
         
