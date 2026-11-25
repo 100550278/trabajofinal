@@ -109,8 +109,92 @@ class TestMaliciousCrypto(TestCase):
             modified_key = self.attacker.modify_server_message_public_key()
             with self.assertRaises(ValueError):
                 self.cliente.validate_key_certificate_pair(certificate, modified_key)
+                
+    
+    def test_client_server_message_modification(self):
+        csr = self.cliente.create_certificate_request()
+        cert_pem = self.junta.issue_voter_certificate(self.token, csr)
+        self.cliente.validate_recieved_certificate(cert_pem)
+
+        server_public_key = self.servidor.send_public_key()
+        nonce, voto_cifrado = self.cliente.encrypt_vote_key("Test", server_public_key, NOMBRE_TEST)
+        message = self.cliente.build_vote_message(nonce, voto_cifrado, NOMBRE_TEST)
+
+        with self.subTest("Modificación de la firma del mensaje de comunicación entre cliente y servidor"):
+            modified_message = self.attacker.modify_client_message_signature(message)
+            with self.assertRaises(ValueError):
+                self.servidor.recieve_validate_client_message(modified_message)
         
+        casos = [
+            ("Corrupción genérica de los bytes del payload", None),
+            ("Modificación del voto cifrado", "ciphertext"),
+            ("Modificación de la clave simétrica cifrada", "encrypted_key"),
+            ("Modificación del nonce", "nonce"),
+            ("Modificación del election_id", "election_id"),
+        ]
+        for descripcion, field in casos:
+            with self.subTest(descripcion):
+                modified_message = self.attacker.modify_client_message_payload(message, field)
+                with self.assertRaises(ValueError):
+                    self.servidor.recieve_validate_client_message(modified_message)
         
+        message = self.cliente.build_vote_message(nonce, voto_cifrado, "id_incorrecto")
+        with self.subTest("Validación de la comparación entre el election_id del mensaje y el election_id esperado por el servidor"):
+            with self.assertRaises(ValueError):
+                self.servidor.recieve_vote(message)
+    
+    
+    def test_client_server_certificate_modification(self):
+        """Prueba que un atacante no puede modificar el certificado por otro válido."""
+        csr = self.cliente.create_certificate_request()
+        cert_pem = self.junta.issue_voter_certificate(self.token, csr)
+        self.cliente.validate_recieved_certificate(cert_pem)
+        
+        server_public_key = self.servidor.send_public_key()
+        nonce, voto_cifrado = self.cliente.encrypt_vote_key("Test", server_public_key, NOMBRE_TEST)
+        message = self.cliente.build_vote_message(nonce, voto_cifrado, NOMBRE_TEST)
+        
+        # Segundo votante (el atacante): registrado y con certificado legítimo
+        otro = Cliente("otro_votante")
+        otro_pass = "OtraContraseña123!"
+        self.censo.register(
+            "otro_votante", otro_pass,
+            otro.signature_public_key.public_bytes(
+            serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo
+            ),
+        )
+        
+        reto = self.censo.begin_login("otro_votante", otro_pass)
+        firma = otro.sign_login_challenge(NOMBRE_TEST, "otro_votante", reto)
+        otro_token = self.censo.complete_login("otro_votante", firma)
+        otro_cert_pem = self.junta.issue_voter_certificate(
+        otro_token, otro.create_certificate_request()
+        )
+        
+        modified = self.attacker.replace_client_message_certificate(message, otro_cert_pem)
+        with self.subTest("Sustitución del certificado por otro válido (recepción del voto)"):
+            with self.assertRaises(ValueError):
+                self.servidor.recieve_vote(modified)
+        
+    def test_duplicate_vote(self):
+        """Prueba que un votante no puede enviar un voto duplicado al servidor."""
+        csr = self.cliente.create_certificate_request()
+        cert_pem = self.junta.issue_voter_certificate(self.token, csr)
+        self.cliente.validate_recieved_certificate(cert_pem)
+
+        server_public_key = self.servidor.send_public_key()
+        nonce, voto_cifrado = self.cliente.encrypt_vote_key("Test", server_public_key, NOMBRE_TEST)
+        message = self.cliente.build_vote_message(nonce, voto_cifrado, NOMBRE_TEST)
+
+        # Enviar el primer voto
+        self.servidor.recieve_vote(message)
+
+        # Intentar enviar un segundo voto con el mismo nonce y ciphertext
+        with self.subTest("Intento de envío de voto duplicado"):
+            with self.assertRaises(ValueError):
+                self.servidor.recieve_vote(message)
+            
+
 
 
     def test_token_modification(self):

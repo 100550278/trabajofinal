@@ -1,3 +1,6 @@
+
+import json
+from pathlib import Path
 import cryptography
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives import hashes
@@ -9,6 +12,8 @@ from cryptography.x509.oid import ExtensionOID
 import datetime
 import os
 import base64
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from exceptions import RegisterError
 from crypto_utils import CryptoUtils
 
@@ -233,10 +238,57 @@ class Attacker():
         new_private_key, new_public_key = self.crypto.generate_rsa_key_pair()
         
         return new_public_key
+    
+    
+    def modify_client_message_signature(self, original_message: bytes) -> bytes:
+        """Simula un atacante que intercepta el mensaje cliente -> servidor y altera un bit
+        de la firma. El payload (voto cifrado, clave cifrada, nonce) y el certificado
+        no se modifican."""
+        message = json.loads(original_message)
 
+        signature = bytearray(base64.b64decode(message["signature"]))
+        signature[len(signature) // 2] ^= 0x01  # un solo bit, en mitad de la firma
+
+        message["signature"] = base64.b64encode(bytes(signature)).decode()
+        return json.dumps(message).encode()
     
+    def modify_client_message_payload(self, original_message: bytes, field: str | None = None) -> bytes:
+        """Simula un atacante que intercepta el mensaje cliente -> servidor y altera un bit
+        del payload (voto cifrado, clave cifrada, nonce). El certificado y la firma
+        no se modifican.
+        
+        Si field es None, se altera un bit arbitrario del payload. Si field es "election_id",
+        se altera el valor de election_id. Si field es "encrypted_session_symmetric_key" o
+        "encrypted_vote", se altera un bit del valor decodificado de ese campo.
+        """
+        message = json.loads(original_message)
+        payload_bytes = bytearray(base64.b64decode(message["payload"]))
     
+        if field is None:
+            payload_bytes[len(payload_bytes) // 2] ^= 0x01
+        else:
+            payload = json.loads(bytes(payload_bytes))
+            if field == "election_id":
+                payload[field] = payload[field] + "_otra"
+            else:
+            # Los demás campos están en base64: alteramos un bit del valor decodificado
+                valor = bytearray(base64.b64decode(payload[field]))
+                valor[len(valor) // 2] ^= 0x01
+                payload[field] = base64.b64encode(bytes(valor)).decode()
+            # Mismo formato de serialización que usa Cliente.build_vote_message
+            payload_bytes = bytearray(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode())
+
+        message["payload"] = base64.b64encode(bytes(payload_bytes)).decode()
+        return json.dumps(message).encode()
     
+    def replace_client_message_certificate(self, original_message: bytes, new_certificate_pem: bytes) -> bytes:
+        """Simula un atacante que intercepta el mensaje cliente -> servidor y sustituye el
+        certificado por otro certificado válido emitido por la junta electoral.
+        El payload y la firma originales no se modifican."""
+        message = json.loads(original_message)
+        message["certificate"] = base64.b64encode(new_certificate_pem).decode()
+        return json.dumps(message).encode()
+
     
     
     

@@ -13,6 +13,7 @@ import datetime
 from exceptions import RegisterError
 import json, base64
 from almacenam_claves import save_private_key, load_private_key
+from cryptography.exceptions import InvalidTag
 
 
 class Servidor:
@@ -166,7 +167,8 @@ class Servidor:
         payload_bytes, public_key = self.recieve_validate_client_message(message) # Valida certificado y firma del mensaje del voto.
         payload = json.loads(payload_bytes)
         
-        if payload.get("election_id") != self.election_id:  # ESTO DEBERÍA COMPROBARSE CON EL ASSOCIATED_DATA
+        aad = base64.b64decode(payload["associated_data"])
+        if aad != self.election_id.encode():
             raise ValueError("El voto no corresponde a esta convocatoria")
         
         huella = self.crypto.public_key_fingerprint(public_key)
@@ -180,6 +182,7 @@ class Servidor:
 
     def count_votes(self) -> dict[str, int]:
         """Descifra todos los votos almacenados en la urna y devuelve el recuento por opción"""
+        ## REVISAR ## 
         resultados = Counter()
         expected_aad = self.election_id.encode()
 
@@ -187,17 +190,22 @@ class Servidor:
             votos_copia = list(self._votes)
 
         for voto in votos_copia:
-            encrypted_key = base64.b64decode(voto["encrypted_key"])
-            nonce = base64.b64decode(voto["nonce"])
-            ciphertext = base64.b64decode(voto["ciphertext"])
-
-            # Desciframos la clave simétrica con la clave privada RSA del servidor
-            symmetric_key = self.decrypt_symmetric_key(encrypted_key)
-
-            # Desciframos el voto forzando el election_id del servidor como AAD
-            # Si alguien manipuló el ciphertext, el nonce o el election_id, lanzará InvalidTag
-            opcion = self.decrypt_vote(symmetric_key, nonce, ciphertext, expected_aad)
-            resultados[opcion] += 1
+            try:
+                encrypted_key = base64.b64decode(voto["encrypted_key"])
+                nonce = base64.b64decode(voto["nonce"])
+                ciphertext = base64.b64decode(voto["ciphertext"])
+                
+                # Desciframos la clave simétrica con la clave privada RSA del servidor
+                symmetric_key = self.decrypt_symmetric_key(encrypted_key)
+                
+                # Desciframos el voto forzando el election_id del servidor como AAD
+                # Si alguien manipuló el ciphertext, el nonce o el election_id, lanzará InvalidTag
+                opcion = self.decrypt_vote(symmetric_key, nonce, ciphertext, expected_aad)
+                resultados[opcion] += 1
+            except (InvalidTag, ValueError) as e:
+                print(f"Error al descifrar un voto: {e}")
+                # PUEDE SER QUE QUERAMOS CONTABILIZAR EL NÚMERO DE VOTOS NULOS. 
+                continue  # Ignorar votos que no se puedan descifrar correctamente
 
         return dict(resultados)
 
