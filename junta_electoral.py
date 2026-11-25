@@ -7,9 +7,12 @@ from cryptography.hazmat.primitives import hashes
 import datetime
 import secrets
 import os 
+import logging
 from autenticacion import Votante, RegistroCenso
 from exceptions import AuthError, RegisterError
 from almacenam_claves import save_private_key, load_private_key
+
+logger = logging.getLogger("evoto.crypto")
 
 class JuntaElectoral:
     def __init__(self, election_id: str, censo: RegistroCenso, key_path: str | None = None, password: str | None = None):
@@ -24,9 +27,11 @@ class JuntaElectoral:
             else:
                 os.makedirs(os.path.dirname(os.path.abspath(key_path)), exist_ok=True)
                 self.sign_private_key, self.sign_public_key = self.crypto.generate_long_term_asymmetric_key_pair()
+                logger.info("Junta Electoral: clave privada de firma creada (RSA-4096)")
                 save_private_key(self.sign_private_key, key_path, password)
         else:
             self.sign_private_key, self.sign_public_key = self.crypto.generate_long_term_asymmetric_key_pair()
+            logger.info("Junta Electoral: clave privada de firma creada (RSA-4096)")
         
         # CERTIFICADO AUTOFIRMADO DE CONFIANZA. Este certificado se preinstala en todos los clientes.
         self.root_certificate = self.issue_root_certificate()
@@ -49,7 +54,7 @@ class JuntaElectoral:
         Este certificado se emite sobre la clave pública de firma, la cual servirá para firmar todas las demás claves públicas """
         name = self._build_name("Junta Electoral - Raíz")
         now = datetime.datetime.now(datetime.timezone.utc)
-        return (
+        cert = (
             x509.CertificateBuilder()
             .subject_name(name)
             .issuer_name(name)  # subject == issuer: autofirmado
@@ -69,6 +74,8 @@ class JuntaElectoral:
             )
             .sign(self.sign_private_key, hashes.SHA256()) #type: ignore
         )
+        logger.info("Junta Electoral: certificado raíz autofirmado emitido (CN='Junta Electoral - Raíz')")
+        return cert
         
     def store_root_certificate(self, root_certificate: x509.Certificate):
         """Almacenar el certificado raíz autofirmado en un archivo. Este certificado se va a preinstalar en todos los clientes para que puedan verificar la autenticidad de los certificados emitidos por la junta electoral"""
@@ -99,6 +106,11 @@ class JuntaElectoral:
                 .add_extension(x509.BasicConstraints(ca=False, path_length=None), critical=True)
                 .add_extension(key_usage, critical=True)
             ).sign(self.sign_private_key, hashes.SHA256()) # type: ignore
+            logger.info(
+                "Junta Electoral: certificado de firma emitido para votante (CN='Votante %s')",
+                pseudonimo,
+            )
+            return cert.public_bytes(serialization.Encoding.PEM)
             # Se firma con la clave privada de firma de la junta electoral. Esto le brinda autenticidad al certificado emitido
             return cert.public_bytes(serialization.Encoding.PEM) # IMPORTANTE: Este certificado debe de ser comprobado por el votante: comprobar que ha sido emitido por la junta electoral
         except Exception as e:
@@ -128,6 +140,13 @@ class JuntaElectoral:
                 .add_extension(x509.BasicConstraints(ca=False, path_length=None), critical=True)
                 .add_extension(key_usage, critical=True)
             ).sign(self.sign_private_key, hashes.SHA256()) # type: ignore
+            tipo = "firma" if key_usage.digital_signature else "cifrado"
+            logger.info(
+                "Junta Electoral: certificado de %s emitido para servidor (CN='Servidor %s')",
+                tipo,
+                pseudonimo,
+            )
+            return cert.public_bytes(serialization.Encoding.PEM)
             # Se firma con la clave privada de firma de la junta electoral. Esto le brinda autenticidad al certificado emitido
             return cert.public_bytes(serialization.Encoding.PEM) # IMPORTANTE: Este certificado debe de ser comprobado por el servidor: comprobar que ha sido emitido por la junta electoral
         except Exception as e:

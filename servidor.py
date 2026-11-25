@@ -10,11 +10,13 @@ from cryptography.x509.oid import ExtensionOID
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.hazmat.primitives import hashes
 import datetime
+import logging
 from exceptions import RegisterError
 import json, base64
 from almacenam_claves import save_private_key, load_private_key
 from cryptography.exceptions import InvalidTag
 
+logger = logging.getLogger("evoto.crypto")
 
 class Servidor:
     def __init__(self, election_id: str, password: str, keys_dir: str | None = None):
@@ -32,9 +34,11 @@ class Servidor:
                 self.sign_public_key = self.sign_private_key.public_key()
             else:
                 self.sign_private_key, self.sign_public_key = self.crypto.generate_long_term_asymmetric_key_pair()
+                logger.info("Servidor (%s): clave privada de firma creada (RSA-4096)", election_id)
                 save_private_key(self.sign_private_key, sign_path, password)
         else:
             self.sign_private_key, self.sign_public_key = self.crypto.generate_long_term_asymmetric_key_pair()
+            logger.info("Servidor (%s): clave privada de firma creada (RSA-4096)", election_id)
 
         # PAR DE CIFRADO. La clave pública del servidor se va a reutilizar para cifrar todos los votos de una convocatoria electoral. La clave privada del servidor se va a reutilizar para descifrar todos los votos.
         if keys_dir is not None:
@@ -44,10 +48,12 @@ class Servidor:
                 self.encryption_public_key = self.encryption_private_key.public_key()
             else:
                 self.encryption_private_key, self.encryption_public_key = self.crypto.generate_rsa_key_pair()
+                logger.info("Servidor (%s): clave privada de cifrado creada (RSA-2048)", election_id)
                 save_private_key(self.encryption_private_key, enc_path, password)
         else:
             self.encryption_private_key, self.encryption_public_key = self.crypto.generate_rsa_key_pair()
-        
+            logger.info("Servidor (%s): clave privada de cifrado creada (RSA-2048)", election_id)
+
         # SOLICITUDES DE CERTIFICADOS: claves de firma y claves de cifrado. La junta electoral debe de comprobar que la solicitud es legítima y que cumple con una serie de requisitos antes de emitir el certificado.
         self.encryption_request = self.create_certificate_request(self.encryption_public_key, "encryption")
         self.signature_request = self.create_certificate_request(self.sign_public_key, "signature")
@@ -203,7 +209,7 @@ class Servidor:
                 opcion = self.decrypt_vote(symmetric_key, nonce, ciphertext, expected_aad)
                 resultados[opcion] += 1
             except (InvalidTag, ValueError) as e:
-                print(f"Error al descifrar un voto: {e}")
+                logger.warning("Error al descifrar un voto: %s", e)
                 # PUEDE SER QUE QUERAMOS CONTABILIZAR EL NÚMERO DE VOTOS NULOS. 
                 continue  # Ignorar votos que no se puedan descifrar correctamente
 

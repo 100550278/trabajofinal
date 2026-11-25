@@ -7,8 +7,11 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.x509.oid import ExtensionOID
 import datetime
 import os
+import logging
 
 from exceptions import RegisterError
+
+logger = logging.getLogger("evoto.crypto")
 
 class CryptoUtils:
     def __init__(self):
@@ -107,7 +110,7 @@ class CryptoUtils:
             )
             return True
         except Exception as e:
-            print("Error al verificar la firma:", e)
+            logger.warning("Error al verificar la firma: %s", e)
             return False
     
     def load_trusted_root_certificate(self):
