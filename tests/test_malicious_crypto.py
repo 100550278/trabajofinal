@@ -15,7 +15,7 @@ from cryptography import x509
 from junta_electoral import JuntaElectoral
 from autenticacion import Votante, RegistroCenso
 from exceptions import AuthError, RegisterError
-from atack_crypto import Attacker
+from trabajofinal.tests.attack_crypto import Attacker
 import cryptography
 from cryptography.exceptions import InvalidSignature
 
@@ -130,7 +130,7 @@ class TestMaliciousCrypto(TestCase):
             ("Modificación del voto cifrado", "ciphertext"),
             ("Modificación de la clave simétrica cifrada", "encrypted_key"),
             ("Modificación del nonce", "nonce"),
-            ("Modificación del election_id", "election_id"),
+            ("Modificación del election_id", "associated_data"),
         ]
         for descripcion, field in casos:
             with self.subTest(descripcion):

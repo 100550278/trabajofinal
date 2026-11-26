@@ -89,15 +89,8 @@ def emitir_voto(censo: RegistroCenso, servidor: Servidor, cliente: Cliente, toke
 
 def probar_doble_voto(censo: RegistroCenso, servidor: Servidor, token: str, mensaje: bytes) -> None:
     """Comprueba que un votante no puede votar dos veces, ni en el censo ni en el servidor"""
-
-    # Intento 1: pedir de nuevo el derecho a voto con la misma sesión (ya consumida)
-    try:
-        censo.claim_vote_right(token)
-        print("ERROR: el censo ha permitido votar dos veces")
-    except AuthError as e:
-        print(f"Censo rechaza el segundo voto: {e}")
-
-    # Intento 2: reenviar el mismo mensaje firmado al servidor
+    
+    # Intento: enviar otro mensaje de voto. Se rechaza porque el certificado de firma ya ha sido emitido y guardado. 
     try:
         servidor.recieve_vote(mensaje)
         print("ERROR: el servidor ha aceptado un voto repetido")

@@ -141,6 +141,10 @@ class CryptoUtils:
 
         # Verifica la fecha de expiración 
         now = datetime.datetime.now(datetime.timezone.utc)
+        if not (root.not_valid_before_utc <= cert.not_valid_before_utc <= root.not_valid_after_utc):
+            raise ValueError("Certificado emitido fuera del periodo de validez del certificado raíz")
+        if not (root.not_valid_before_utc <= now <= root.not_valid_after_utc):
+            raise ValueError("Certificado raíz caducado o aún no válido")
         if not (cert.not_valid_before_utc <= now <= cert.not_valid_after_utc):
             raise ValueError("Certificado caducado o aún no válido")
 

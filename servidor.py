@@ -179,6 +179,11 @@ class Servidor:
         payload_bytes, public_key = self.recieve_validate_client_message(message) # Valida certificado y firma del mensaje del voto.
         payload = json.loads(payload_bytes)
         
+        # Comprobar que el payload contiene los campos esperados y que el associated_data corresponde al election_id del servidor
+        CAMPOS = ("encrypted_key", "nonce", "ciphertext", "associated_data")
+        if not isinstance(payload, dict) or not all(isinstance(payload.get(k), str) for k in CAMPOS):
+            raise ValueError("Formato de voto no válido")
+        
         aad = base64.b64decode(payload["associated_data"])
         if aad != self.election_id.encode():
             raise ValueError("El voto no corresponde a esta convocatoria")
@@ -213,7 +218,7 @@ class Servidor:
                 # Si alguien manipuló el ciphertext, el nonce o el election_id, lanzará InvalidTag
                 opcion = self.decrypt_vote(symmetric_key, nonce, ciphertext, expected_aad)
                 resultados[opcion] += 1
-            except (InvalidTag, ValueError) as e:
+            except (InvalidTag, ValueError, TypeError, KeyError) as e:
                 logger.warning("Error al descifrar un voto (contabilizado como nulo): %s", e)
                 resultados["Voto nulo"] += 1
                 continue

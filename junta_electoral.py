@@ -88,6 +88,8 @@ class JuntaElectoral:
         key_usage, public_key = self.check_CSR_validity(csr_pem) # Comprobar que la CSR está bien formada.
         if not key_usage.digital_signature: # Comprobar que el certificado es de firma.
             raise RegisterError("El certificado solicitado no es de firma")
+        if key_usage.key_encipherment or key_usage.key_cert_sign or key_usage.crl_sign or key_usage.key_agreement or key_usage.data_encipherment or key_usage.content_commitment or key_usage.key_encipherment:
+            raise RegisterError("El certificado solicitado no es de firma")
         pseudonimo = secrets.token_hex(16) # IMPORTANTE: no se incluye el nombre del votante por razones de privacidad. Se incluye un número aleatorio que actuará como pseudonimo
         name = self._build_name(f"Votante {pseudonimo}")
         
@@ -121,6 +123,10 @@ class JuntaElectoral:
         """El servidor debe solicitar un certificado sobre su clave pública de firma y de cifrado.
         La junta electoral debe comprobar que está bien formado y que cumple con una serie de requisitos"""
         key_usage, public_key = self.check_CSR_validity(csr_pem) # Comprobar que la CSR está bien formada.
+        if not (key_usage.digital_signature or key_usage.key_encipherment): # Comprobar que el certificado es de firma o de cifrado.
+            raise RegisterError("El certificado solicitado no es de firma ni de cifrado")
+        if key_usage.key_cert_sign or key_usage.crl_sign or key_usage.key_agreement or key_usage.data_encipherment or key_usage.content_commitment:
+            raise RegisterError("El certificado solicitado no es de firma ni de cifrado")
         
         # IMPORTANTE: no existe autenticación entre el servidor y la junta electoral. Se asume que el servidor es de confianza y que no va a intentar suplantar a otro servidor.
         pseudonimo = secrets.token_hex(16) 
