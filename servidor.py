@@ -181,8 +181,7 @@ class Servidor:
             self._votes.append(voto)
 
     def count_votes(self) -> dict[str, int]:
-        """Descifra todos los votos almacenados en la urna y devuelve el recuento por opción"""
-        ## REVISAR ## 
+        """Descifra todos los votos almacenados en la urna y devuelve el recuento por opción""" 
         resultados = Counter()
         expected_aad = self.election_id.encode()
 

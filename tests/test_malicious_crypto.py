@@ -195,8 +195,6 @@ class TestMaliciousCrypto(TestCase):
                 self.servidor.recieve_vote(message)
             
 
-
-
     def test_token_modification(self):
         """Prueba que un atacante no puede modificar un token de autenticación para obtener acceso no autorizado."""
         modified_token = self.attacker.modify_token(self.token)
@@ -205,6 +203,7 @@ class TestMaliciousCrypto(TestCase):
         with self.subTest("Modificación del token de autenticación"):
             with self.assertRaises(AuthError):
                 self.junta.issue_voter_certificate(modified_token, csr)
+    
 
 if __name__ == "__main__":
     unittest.main()

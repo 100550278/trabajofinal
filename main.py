@@ -80,8 +80,7 @@ def emitir_voto(censo: RegistroCenso, servidor: Servidor, cliente: Cliente, toke
     nonce, ciphertext = cliente.encrypt_vote_key(voto, clave_servidor, ELECTION_ID)
     mensaje = cliente.build_vote_message(nonce, ciphertext, ELECTION_ID)
 
-    # El censo marca que ya ha votado y consume la sesión. Después el servidor guarda el voto cifrado en la urna
-    censo.claim_vote_right(token)
+    # El servidor marca que ya ha votado y consume la sesión. Después el servidor guarda el voto cifrado en la urna
     servidor.recieve_vote(mensaje)
 
     print("Voto cifrado recibido en la urna")
