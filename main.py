@@ -50,8 +50,9 @@ def registrar_votante(
 
     cliente = Cliente(nombre, key_path=key_path, password=password)
 
-    # REGISTRO. Se guarda el hash de la contraseña y la clave pública de firma del votante
-    clave_publica_pem = cliente.crypto.public_key_to_pem(cliente.signature_public_key)
+
+    # REGISTRO. Se guarda el hash de la contraseña y la clave pública de inicio de sesión del votante
+    clave_publica_pem = cliente.crypto.public_key_to_pem(cliente.login_public_key)
     censo.register(nombre, password, clave_publica_pem)
 
     # INICIO DE SESIÓN. Contraseña + reto firmado con la clave privada del votante
@@ -116,7 +117,7 @@ def main():
     logger = configurar_log_cripto("cripto.log")
     print("Bienvenido al sistema ClaveVoto")
     
-    with tempfile.TemporaryDirectory() as tmpdir:
+    with tempfile.TemporaryDirectory(delete = False) as tmpdir:
         pwd_sistema = "Sistema-Demo-2026!"
 
         # CREACIÓN DE ENTIDADES. La junta debe crearse primero porque genera el certificado raíz

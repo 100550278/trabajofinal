@@ -311,15 +311,16 @@ class RegistroCenso:
             return bool(votante and votante.has_voted)
         
     def claim_certificate_right(self, token: str, public_key) -> str:
-        """Marca que el votante ya ha recibido un certificado de firma tras las comprobaciones pertinentes."""
+        """Marca que el votante ya ha recibido un certificado de firma tras las comprobaciones pertinentes.
+        La clave de inicio de sesión no se guarda en el certificado de firma, por lo que no se puede correlacionar la identidad del votante con su voto."""
 
         with self._lock:
             # Comprobar que el token es válido y obtener el user_id del votante
             user_id = self._obtener_sesion(token)
             votante = self._votantes[user_id]
             
-            if self._crypto.public_key_to_pem(votante.public_key) != self._crypto.public_key_to_pem(public_key):
-                raise RegisterError("La clave pública proporcionada no coincide con la registrada para este votante.")
+            if self._crypto.public_key_to_pem(votante.public_key) == self._crypto.public_key_to_pem(public_key):
+                raise RegisterError("La clave de voto debe ser distinta de la clave de inicio de sesión")
 
             if votante.issued_certificate:
                 raise CertificateAlreadyIssuedError(

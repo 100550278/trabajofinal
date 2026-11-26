@@ -1,5 +1,4 @@
 import os
-from inspect import signature
 
 from crypto_utils import CryptoUtils
 from cryptography import x509
@@ -17,30 +16,24 @@ logger = logging.getLogger("evoto.crypto")
 class Cliente:
     def __init__(self, name: str, key_path: str | None = None, password: str | None = None):
         self.crypto = CryptoUtils()
-        # PAR DE FIRMA e INICIO DE SESIÓN. Par de claves para firmar las comunicaciones(voto y clave simétrica encriptada) e iniciar sesión en censo. 
+        
+        # PARÁMETROS DEL CLIENTE. Estos atributos se usarán para especificar los atributos de los certificados x509
+        self.name = name
+        
+        # PAR DE INICIO DE SESIÓN. Par de claves para iniciar sesión en el censo. Se usa un par de claves distinto al de firma para que la junta electoral no pueda correlacionar la identidad del votante con su voto.
         # Si se proporciona ruta y contraseña, la clave privada se almacena cifrada con Argon2id + AES-256-GCM
-        if key_path is not None:
-            if not password:
-                raise ValueError("Hace falta una contraseña para proteger la clave privada")
-            if os.path.exists(key_path):
-                self.signature_private_key = load_private_key(key_path, password)
-                self.signature_public_key = self.signature_private_key.public_key()
-            else:
-                os.makedirs(os.path.dirname(os.path.abspath(key_path)), exist_ok=True)
-                self.signature_private_key, self.signature_public_key = self.crypto.generate_rsa_key_pair()
-                logger.info("Votante '%s': clave privada de firma creada (RSA-2048)", name)
-                save_private_key(self.signature_private_key, key_path, password)
-        else:
-            self.signature_private_key, self.signature_public_key = self.crypto.generate_rsa_key_pair() 
-            logger.info("Votante '%s': clave privada de firma creada (RSA-2048)", name)
+        self.login_private_key, self.login_public_key = self._cargar_o_crear_clave(key_path, password, "inicio de sesión")
+        
+        # PAR DE FIRMA. Par de claves para firmar las comunicaciones(voto y clave simétrica encriptada).
+        voto_path = f"{key_path}.voto" if key_path is not None else None
+        self.signature_private_key, self.signature_public_key = self._cargar_o_crear_clave(
+            voto_path, password, "voto"
+        )
 
         # CLAVE DE CIFRADO SIMÉTRICO. Clave usada para encriptar el voto emitido
         self.symmetric_key = None
         self.encrypted_session_symmetric_key = None
 
-        # PARÁMETROS DEL CLIENTE. Estos atributos se usarán para especificar los atributos de los certificados x509
-        self.name = name
-        
         # CERTIFICADOS OBTENIDOS: certificado de confianza preinstalado y certificado de firma.
         self.root_certificate = self.crypto.load_trusted_root_certificate()
         self.signature_certificate = None
@@ -50,6 +43,23 @@ class Cliente:
     
     def b64(self, x: bytes) -> str:
         return base64.b64encode(x).decode()
+    
+    def _cargar_o_crear_clave(self, path: str | None, password: str | None, uso: str):
+        """Genera un par RSA-2048 o lo recarga de disco (cifrado con Argon2id + AES-256-GCM)."""
+        if path is None:
+            priv, pub = self.crypto.generate_rsa_key_pair()
+            logger.info("Votante '%s': clave de %s creada (RSA-2048)", self.name, uso)
+            return priv, pub
+        if not password:
+            raise ValueError("Hace falta una contraseña para proteger la clave privada")
+        if os.path.exists(path):
+            priv = load_private_key(path, password)
+            return priv, priv.public_key()
+        os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+        priv, pub = self.crypto.generate_rsa_key_pair()
+        logger.info("Votante '%s': clave de %s creada (RSA-2048)", self.name, uso)
+        save_private_key(priv, path, password)
+        return priv, pub
     
     def build_vote_message(self, nonce, ciphertext, election_id: str) -> bytes:
         """Función que construye el mensaje que se va a enviar al servidor. 
@@ -153,9 +163,10 @@ class Cliente:
 
         if not isinstance(challenge, bytes) or len(challenge) != LONGITUD_RETO:
             raise ValueError("El reto recibido no es válido")
-
+        
+        # Se firma con la clave privada de inicio de sesión, no con la clave de firma del votante. Esto es para que la junta electoral no pueda correlacionar la identidad del votante con su voto.
         signature, _ = self.crypto.sign_data(
-            self.signature_private_key,
+            self.login_private_key,
             self.crypto.build_login_message(election_id, user_id, challenge),
         )
         return signature

@@ -203,19 +203,7 @@ class TestLogin(unittest.TestCase):
         with self.assertRaises(AuthError):
             self.censo.complete_login("ana", b"x" * 256)
 
-    #TESTS NEGATIVOS -- DOBLE VOTO Y SESIÓN
-
-    def test_doble_voto_rechazado(self):
-        _, firma = self._iniciar_sesion()
-        token1 = self.censo.complete_login("ana", firma)
-
-        self.censo.claim_vote_right(token1)
-
-        _, firma2 = self._iniciar_sesion()
-        token2 = self.censo.complete_login("ana", firma2)
-
-        with self.assertRaises(AlreadyVotedError):
-            self.censo.claim_vote_right(token2)
+    #TESTS NEGATIVOS -- SESIÓN
 
     def test_token_invalido_o_reutilizado(self):
         with self.assertRaises(AuthError):

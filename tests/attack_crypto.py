@@ -232,6 +232,23 @@ class Attacker():
         
         return modified_csr.public_bytes(serialization.Encoding.PEM)
     
+    def csr_over_login_key(self, login_private_key) -> bytes:
+        """CSR válido y bien firmado, pero sobre la clave de LOGIN (vincularía persona y voto)."""
+        csr = (
+            x509.CertificateSigningRequestBuilder()
+            .subject_name(x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME, "atacante")]))
+            .add_extension(
+                x509.KeyUsage(
+                    digital_signature=True, content_commitment=False, key_encipherment=False,
+                    data_encipherment=False, key_agreement=False, key_cert_sign=False,
+                    crl_sign=False, encipher_only=False, decipher_only=False,
+                ),
+                critical=True,
+            )
+            .sign(login_private_key, hashes.SHA256())
+        )
+        return csr.public_bytes(serialization.Encoding.PEM)
+    
     def modify_server_message_public_key(self):
         """Modifica la clave pública del servidor en el mensaje de comunicación para que sea inválida. Cambiamos la clave pública a una diferente"""
         # Generar una nueva clave pública (por ejemplo, generando un nuevo par de claves)

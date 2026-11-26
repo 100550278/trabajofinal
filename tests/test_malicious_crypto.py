@@ -15,13 +15,16 @@ from cryptography import x509
 from junta_electoral import JuntaElectoral
 from autenticacion import Votante, RegistroCenso
 from exceptions import AuthError, RegisterError
-from trabajofinal.tests.attack_crypto import Attacker
+from attack_crypto import Attacker
 import cryptography
 from cryptography.exceptions import InvalidSignature
 
 NOMBRE_TEST = "test"
 
 class TestMaliciousCrypto(TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.crypto = CryptoUtils()
     
     def setUp(self):
         self.censo = RegistroCenso(NOMBRE_TEST)
@@ -32,7 +35,7 @@ class TestMaliciousCrypto(TestCase):
         self.cliente = Cliente(NOMBRE_TEST)
         
         # Registrar un votante para las pruebas
-        self.censo.register("nombre_test","contaseñaMAYÚSCULAS123@", self.cliente.signature_public_key.public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo))
+        self.censo.register("nombre_test","contaseñaMAYÚSCULAS123@", self.cliente.login_public_key.public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo))
         reto = self.censo.begin_login("nombre_test", "contaseñaMAYÚSCULAS123@")
         signature = self.cliente.sign_login_challenge("test", "nombre_test", reto)
         self.token = self.censo.complete_login("nombre_test", signature)
@@ -48,12 +51,11 @@ class TestMaliciousCrypto(TestCase):
             modified_key_usage_csr = self.attacker.modify_CSR_key_usage(self.cliente.signature_private_key, csr)
             with self.assertRaises(RegisterError):
                 self.junta.check_CSR_validity(modified_key_usage_csr)
-        
-        with self.subTest("Modificación de la clave pública en el CSR"):
-            modified_public_key_csr = self.attacker.modify_CSR_public_key(csr)
-            # Una modificación de la clave pública solo debe de ser detectada en el caso de los votantes(cuando la clave de registro no coincide con la clave pública del CSR).
+                
+        with self.subTest("CSR sobre la clave de login (rompería el anonimato)"):
+            csr_login = self.attacker.csr_over_login_key(self.cliente.login_private_key)
             with self.assertRaises(RegisterError):
-                self.junta.issue_voter_certificate(self.token, modified_public_key_csr)
+                self.junta.issue_voter_certificate(self.token, csr_login)
                 
         with self.subTest("Modificación de la firma del CSR"):
             modified_signature_csr = self.attacker.modify_CSR_signature(csr)
@@ -159,7 +161,7 @@ class TestMaliciousCrypto(TestCase):
         otro_pass = "OtraContraseña123!"
         self.censo.register(
             "otro_votante", otro_pass,
-            otro.signature_public_key.public_bytes(
+            otro.login_public_key.public_bytes(
             serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo
             ),
         )
@@ -204,6 +206,32 @@ class TestMaliciousCrypto(TestCase):
             with self.assertRaises(AuthError):
                 self.junta.issue_voter_certificate(modified_token, csr)
     
+    def test_login_key_vote_key_distinct(self):
+        self.assertNotEqual(
+            self.crypto.public_key_to_pem(self.cliente.login_public_key),
+            self.crypto.public_key_to_pem(self.cliente.signature_public_key),
+        )
+        
+    def test_anonamity(self):
+        cert_pem = self.junta.issue_voter_certificate(self.token, self.cliente.create_certificate_request())
+        huella_voto = self.crypto.public_key_fingerprint(self.cliente.signature_public_key)
+
+        # Lo que conoce el censo: solo la clave de login y un booleano
+        for votante in self.censo._votantes.values():
+            self.assertNotEqual(self.crypto.public_key_fingerprint(votante.public_key), huella_voto)
+            self.assertTrue(votante.issued_certificate)
+            self.assertFalse(hasattr(votante, "signature_public_key"))
+
+        # El certificado lleva un pseudónimo aleatorio, no el user_id
+        cert = x509.load_pem_x509_certificate(cert_pem)
+        self.assertNotIn("votante1", cert.subject.rfc4514_string())
+        self.assertEqual(
+            self.crypto.public_key_fingerprint(cert.public_key()), huella_voto
+        )
+        self.assertNotEqual(
+            self.crypto.public_key_fingerprint(cert.public_key()),
+            self.crypto.public_key_fingerprint(self.cliente.login_public_key),
+        )
 
 if __name__ == "__main__":
     unittest.main()

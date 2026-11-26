@@ -30,7 +30,7 @@ class TestCrypto(TestCase):
         self.root_cert = x509.load_pem_x509_certificate(self.root_pem)  # Cargar el certificado raíz como objeto x509
         self.servidor = Servidor("test","contraseñaTEST123!")
         self.cliente = Cliente("nombre_test")
-        self.censo.register("nombre_test","contaseñaMAYÚSCULAS123@", self.cliente.signature_public_key.public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo))
+        self.censo.register("nombre_test","contaseñaMAYÚSCULAS123@", self.cliente.login_public_key.public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo))
         reto = self.censo.begin_login("nombre_test", "contaseñaMAYÚSCULAS123@")
         signature = self.cliente.sign_login_challenge("test", "nombre_test", reto)
         self.token = self.censo.complete_login("nombre_test", signature)
