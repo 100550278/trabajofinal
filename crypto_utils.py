@@ -7,8 +7,11 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.x509.oid import ExtensionOID
 import datetime
 import os
+import logging
 
 from exceptions import RegisterError
+
+logger = logging.getLogger("evoto.crypto")
 
 class CryptoUtils:
     def __init__(self):
@@ -107,7 +110,7 @@ class CryptoUtils:
             )
             return True
         except Exception as e:
-            print("Error al verificar la firma:", e)
+            logger.warning("Error al verificar la firma: %s", e)
             return False
     
     def load_trusted_root_certificate(self):
@@ -149,11 +152,22 @@ class CryptoUtils:
         cert = x509.load_pem_x509_certificate(cert_pem)
 
         # Verifica el uso de clave
-        key_usage = cert.extensions.get_extension_for_oid(ExtensionOID.KEY_USAGE).value
-        if expected_key_usage == "signature" and isinstance(key_usage, x509.KeyUsage) and not key_usage.digital_signature:
-            raise ValueError("El certificado no es un certificado de firma válido.")
-        elif expected_key_usage == "encryption" and isinstance(key_usage, x509.KeyUsage) and not key_usage.key_encipherment:
-            raise ValueError("El certificado no es un certificado de cifrado válido.")
+        try:
+            key_usage = cert.extensions.get_extension_for_oid(ExtensionOID.KEY_USAGE).value
+        except x509.ExtensionNotFound:
+            raise ValueError("El certificado no contiene la extensión KeyUsage.")
+
+        if not isinstance(key_usage, x509.KeyUsage):
+            raise ValueError("La extensión KeyUsage no es válida.")
+
+        if expected_key_usage == "signature":
+            if not key_usage.digital_signature:
+                raise ValueError("El certificado no es un certificado de firma válido.")
+        elif expected_key_usage == "encryption":
+            if not key_usage.key_encipherment:
+                raise ValueError("El certificado no es un certificado de cifrado válido.")
+        else:
+            raise ValueError(f"Uso de clave esperado no válido: {expected_key_usage}")
 
         # Retorna la clave pública del certificado que hemos comprobado. 
         return cert.public_key()

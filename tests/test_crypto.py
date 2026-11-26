@@ -92,7 +92,6 @@ class TestCrypto(TestCase):
     
     def test_voter_certificate_request_and_validation(self):
         """Test de creación y validación de la solicitud de certificado de firma por parte del votante por la junta electoral"""
-        ### IMPORTANTE: Falta implementar la verificación de la identidad del votante dentro de la junta electoral. Por ahora, se asume que el votante es legítimo y se emite el certificado.
         voter_request = self.cliente.create_certificate_request()
         
         voter_certificate = self.junta.issue_voter_certificate(self.token, voter_request, 365)

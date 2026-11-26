@@ -104,15 +104,31 @@ def probar_doble_voto(censo: RegistroCenso, servidor: Servidor, token: str, mens
     except ValueError as e:
         print(f"Servidor rechaza el voto repetido: {e}")
 
+def configurar_log_cripto(ruta_log: str = "cripto.log") -> logging.Logger:
+    """Redirigir todos los mensajes criptográficos, de claves y autenticación a un archivo"""
+    logger_evoto = logging.getLogger("evoto")
+    logger_evoto.setLevel(logging.INFO)
+    logger_evoto.propagate = False  # Que no salgan en la terminal
+    logger_evoto.handlers.clear()
+
+    handler = logging.FileHandler(ruta_log, mode="w", encoding="utf-8")
+    handler.setLevel(logging.INFO)
+    handler.setFormatter(
+        logging.Formatter("%(asctime)s [%(name)s] %(message)s", datefmt="%H:%M:%S")
+    )
+    logger_evoto.addHandler(handler)
+    return logging.getLogger("evoto.crypto")
 
 def main():
-    logging.basicConfig(level=logging.INFO, format="[%(name)s] %(message)s")
-
+    logger = configurar_log_cripto("cripto.log")
+    print("Bienvenido al sistema ClaveVoto")
+    
     with tempfile.TemporaryDirectory() as tmpdir:
         pwd_sistema = "Sistema-Demo-2026!"
 
         # CREACIÓN DE ENTIDADES. La junta debe crearse primero porque genera el certificado raíz
         titulo("PREPARACIÓN DE LA CONVOCATORIA")
+        logger.info("=== FASE 1: CREACIÓN DE ENTIDADES Y CLAVES DE INFRAESTRUCTURA ===")
         censo = RegistroCenso(ELECTION_ID)
         junta = JuntaElectoral(
             ELECTION_ID,
@@ -128,15 +144,18 @@ def main():
         print(f"Convocatoria '{ELECTION_ID}' creada. Opciones: {', '.join(OPCIONES)}")
 
         titulo("CERTIFICADOS DEL SERVIDOR")
+        logger.info("=== FASE 2: EMISIÓN DE CERTIFICADOS DEL SERVIDOR ===")
         preparar_servidor(junta, servidor)
 
         titulo("REGISTRO E INICIO DE SESIÓN DE LOS VOTANTES")
+        logger.info("=== FASE 3: CREACIÓN DE CLAVES Y CERTIFICADOS DE VOTANTES ===")
         sesiones: dict[str, tuple[Cliente, str]] = {}
         for nombre, password, _ in VOTANTES:
             key_path = os.path.join(tmpdir, "votantes", f"{nombre}.key")
             sesiones[nombre] = registrar_votante(censo, junta, nombre, password, key_path)
 
         titulo("VOTACIÓN")
+        logger.info("=== FASE 4: CIFRADO Y FIRMA DE VOTOS ===")
         mensajes: dict[str, bytes] = {}
         for nombre, _, voto in VOTANTES:
             cliente, token = sesiones[nombre]

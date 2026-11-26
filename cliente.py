@@ -7,9 +7,12 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.x509.oid import ExtensionOID, NameOID
 from cryptography.hazmat.primitives import hashes
 import json, base64
+import logging
 from almacenam_claves import save_private_key, load_private_key
 
 from autenticacion import LONGITUD_RETO
+
+logger = logging.getLogger("evoto.crypto")
 
 class Cliente:
     def __init__(self, name: str, key_path: str | None = None, password: str | None = None):
@@ -25,12 +28,14 @@ class Cliente:
             else:
                 os.makedirs(os.path.dirname(os.path.abspath(key_path)), exist_ok=True)
                 self.signature_private_key, self.signature_public_key = self.crypto.generate_rsa_key_pair()
+                logger.info("Votante '%s': clave privada de firma creada (RSA-2048)", name)
                 save_private_key(self.signature_private_key, key_path, password)
         else:
             self.signature_private_key, self.signature_public_key = self.crypto.generate_rsa_key_pair() 
+            logger.info("Votante '%s': clave privada de firma creada (RSA-2048)", name)
 
         # CLAVE DE CIFRADO SIMÉTRICO. Clave usada para encriptar el voto emitido
-        self.symmetric_key = self.crypto.generate_sesion_symmetric_key() # Esta clave no se puede reutilizar para cifrar dos votos distintos. La clave simétrica se va a generar de manera aleatoria para cada voto que se quiera cifrar.
+        self.symmetric_key = None
         self.encrypted_session_symmetric_key = None
 
         # PARÁMETROS DEL CLIENTE. Estos atributos se usarán para especificar los atributos de los certificados x509
@@ -54,7 +59,6 @@ class Cliente:
             raise ValueError("El voto, el nonce o la clave simétrica cifrada no pueden ser None.")
         
         payload = {
-            "election_id": election_id, # CREO QUE ESTO SE DEBERÍA ELIMINAR.
             "encrypted_key": self.b64(self.encrypted_session_symmetric_key),
             "nonce": self.b64(nonce),
             "ciphertext": self.b64(ciphertext),
@@ -83,6 +87,7 @@ class Cliente:
 
         # Cifrar la clave simétrica utilizando la clave pública del servidor
         self.encrypted_session_symmetric_key = self.crypto.encrypt_symmetric_key(server_public_key, self.symmetric_key)
+        logger.info("Votante '%s': clave simétrica de sesión creada (AES-256) y cifrada con RSA-OAEP", self.name)
 
         return nonce, ciphertext
 
@@ -125,12 +130,11 @@ class Cliente:
         """Validar el certificado de firma emitido por la junta electoral al votante"""
         # Esta función solo se utiliza cuando se recibe únicamente un certificado
         self.crypto.verify_certificate(cert_pem, self.root_certificate.public_bytes(serialization.Encoding.PEM))
-        # Si la validación es correcta, se almacena el certificado en el cliente
+        cert = x509.load_pem_x509_certificate(cert_pem)
+        self.validate_key_certificate_pair(cert_pem, self.signature_public_key) # Comprobamos que el certificado recibido corresponde a la clave pública del votante
+        # Comprobamos que el certificado recibido es un certificado de firma
+        self.crypto.verify_certificate_porpuse(cert_pem, "signature")
         if self.signature_certificate is None:
-            cert = x509.load_pem_x509_certificate(cert_pem)
-            self.validate_key_certificate_pair(cert_pem, self.signature_public_key) # Comprobamos que el certificado recibido corresponde a la clave pública del votante
-            # Comprobamos que el certificado recibido es un certificado de firma
-            self.crypto.verify_certificate_porpuse(cert_pem, "signature")
             self.signature_certificate = cert
         return True
         
