@@ -88,7 +88,7 @@ class CryptoUtils:
         # Firmar los datos utilizando la clave privada RSA
         signature = private_key.sign(
             data,
-            padding.PSS(
+            padding.PSS( # PSS (Probabilistic Signature Scheme) es un esquema de firma probabilístico recomendado por la documentación oficial de cryptography. Se utiliza para firmar los datos de manera segura y evitar ataques de texto en plano elegido.
                 mgf=padding.MGF1(hashes.SHA256()),
                 salt_length=padding.PSS.MAX_LENGTH
             ),
@@ -110,7 +110,6 @@ class CryptoUtils:
             )
             return True
         except Exception as e:
-            logger.warning("Error al verificar la firma: %s", e)
             return False
     
     def load_trusted_root_certificate(self):
@@ -124,7 +123,7 @@ class CryptoUtils:
         return root_cert
     
     def verify_certificate(self, cert_pem: bytes, trusted_root_pem: bytes):
-        """Verifica que un certificado ha sido firmado por el de confianza(preinstalado en todos los clientes)"""
+        """Verifica que un certificado ha sido firmado por el de confianza(preinstalado en todos los clientes), que no ha caducado y que tiene un uso de clave válido (firma o cifrado)"""
         cert = x509.load_pem_x509_certificate(cert_pem)
         root = x509.load_pem_x509_certificate(trusted_root_pem)  # el PREINSTALADO
 
@@ -138,6 +137,20 @@ class CryptoUtils:
                 bc = None
             if bc and bc.ca:
                 raise ValueError("Un certificado de entidad final no puede ser CA")
+            
+        try:
+            key_usage = cert.extensions.get_extension_for_oid(ExtensionOID.KEY_USAGE).value
+        except x509.ExtensionNotFound as e:
+            raise RegisterError("El certificado no contiene la extensión KeyUsage") from e
+
+        if not isinstance(key_usage, x509.KeyUsage):
+            raise RegisterError("La extensión KeyUsage no es válida")
+
+        if key_usage.crl_sign or key_usage.key_agreement or key_usage.data_encipherment or key_usage.content_commitment:
+            raise RegisterError("El certificado no tiene un uso de clave válido para un certificado de firma o cifrado")
+            
+        # REVOCACIÓN?
+        # Aquí se podría implementar la lógica para verificar si el certificado ha sido revocado.
 
         # Verifica la fecha de expiración 
         now = datetime.datetime.now(datetime.timezone.utc)

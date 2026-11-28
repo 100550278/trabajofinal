@@ -14,7 +14,7 @@ import logging
 from exceptions import RegisterError
 import json, base64
 from almacenam_claves import save_private_key, load_private_key
-from cryptography.exceptions import InvalidTag
+from cryptography.exceptions import InvalidSignature, InvalidTag
 
 logger = logging.getLogger("evoto.crypto")
 
@@ -142,6 +142,8 @@ class Servidor:
         # Si validación es correcta, se almacena el certificado en el servidor. Se comprueba si es un certificado de cifrado o de firma y se almacena en la variable correspondiente.
         cert = x509.load_pem_x509_certificate(cert_pem)
         key_usage = cert.extensions.get_extension_for_oid(ExtensionOID.KEY_USAGE).value
+        if isinstance(key_usage, x509.KeyUsage) and not key_usage.digital_signature and not key_usage.key_encipherment:
+            raise ValueError("El certificado recibido no tiene un uso de clave válido.")
         if isinstance(key_usage, x509.KeyUsage) and key_usage.key_encipherment:
             if self.crypto.public_key_to_pem(cert.public_key()) != self.crypto.public_key_to_pem(self.encryption_public_key):
                 raise ValueError("El certificado de cifrado no corresponde a la clave pública del servidor.")
@@ -170,7 +172,7 @@ class Servidor:
         
         # Validar la firma del mensaje
         if not self.crypto.verify_signature(public_key, signature, payload_bytes):
-            raise ValueError("Firma inválida")
+            raise InvalidSignature("Firma inválida")
         
         return payload_bytes, public_key
     

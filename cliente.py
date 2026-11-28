@@ -17,7 +17,7 @@ class Cliente:
     def __init__(self, name: str, key_path: str | None = None, password: str | None = None):
         self.crypto = CryptoUtils()
         
-        # PARÁMETROS DEL CLIENTE. Estos atributos se usarán para especificar los atributos de los certificados x509
+        # PARÁMETROS DEL CLIENTE. 
         self.name = name
         
         # PAR DE INICIO DE SESIÓN. Par de claves para iniciar sesión en el censo. Se usa un par de claves distinto al de firma para que la junta electoral no pueda correlacionar la identidad del votante con su voto.

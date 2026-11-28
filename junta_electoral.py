@@ -8,8 +8,8 @@ import datetime
 import secrets
 import os 
 import logging
-from autenticacion import Votante, RegistroCenso
-from exceptions import AuthError, RegisterError
+from autenticacion import RegistroCenso
+from exceptions import RegisterError
 from almacenam_claves import save_private_key, load_private_key
 
 logger = logging.getLogger("evoto.crypto")
@@ -114,7 +114,6 @@ class JuntaElectoral:
             )
             return cert.public_bytes(serialization.Encoding.PEM)
             # Se firma con la clave privada de firma de la junta electoral. Esto le brinda autenticidad al certificado emitido
-            return cert.public_bytes(serialization.Encoding.PEM) # IMPORTANTE: Este certificado debe de ser comprobado por el votante: comprobar que ha sido emitido por la junta electoral
         except Exception as e:
             self.censo_electoral.release_certificate_right(user_id) # Si ocurre un error al emitir el certificado, se revoca el intento del votante a recibir un certificado de firma para que pueda intentarlo de nuevo. 
             raise RegisterError(f"Error al emitir el certificado: {e}")
@@ -154,7 +153,6 @@ class JuntaElectoral:
             )
             return cert.public_bytes(serialization.Encoding.PEM)
             # Se firma con la clave privada de firma de la junta electoral. Esto le brinda autenticidad al certificado emitido
-            return cert.public_bytes(serialization.Encoding.PEM) # IMPORTANTE: Este certificado debe de ser comprobado por el servidor: comprobar que ha sido emitido por la junta electoral
         except Exception as e:
             raise RegisterError(f"Error al emitir el certificado: {e}")
         

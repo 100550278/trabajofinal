@@ -14,7 +14,7 @@ from cryptography.hazmat.primitives import serialization
 from cryptography import x509
 from junta_electoral import JuntaElectoral
 from autenticacion import Votante, RegistroCenso
-from exceptions import AuthError, RegisterError
+from exceptions import AuthError, CertificateAlreadyIssuedError, RegisterError
 from attack_crypto import Attacker
 import cryptography
 from cryptography.exceptions import InvalidSignature
@@ -104,6 +104,7 @@ class TestMaliciousCrypto(TestCase):
                 
     
     def test_server_client_message_modification(self):
+        """ Prueba que un atacante no puede modificar un mensaje de comunicación entre servidor-cliente sin que se detecte la manipulación."""
         request = self.servidor.create_certificate_request(self.servidor.encryption_public_key, "encryption")
         certificate = self.junta.issue_server_certificate(request, 365)
         
@@ -114,6 +115,7 @@ class TestMaliciousCrypto(TestCase):
                 
     
     def test_client_server_message_modification(self):
+        """ Prueba que un atacante no puede modificar el mensaje de comunicación entre cliente-servidor sin que se detecte la manipulación."""
         csr = self.cliente.create_certificate_request()
         cert_pem = self.junta.issue_voter_certificate(self.token, csr)
         self.cliente.validate_recieved_certificate(cert_pem)
@@ -124,7 +126,7 @@ class TestMaliciousCrypto(TestCase):
 
         with self.subTest("Modificación de la firma del mensaje de comunicación entre cliente y servidor"):
             modified_message = self.attacker.modify_client_message_signature(message)
-            with self.assertRaises(ValueError):
+            with self.assertRaises(InvalidSignature):
                 self.servidor.recieve_validate_client_message(modified_message)
         
         casos = [
@@ -137,7 +139,7 @@ class TestMaliciousCrypto(TestCase):
         for descripcion, field in casos:
             with self.subTest(descripcion):
                 modified_message = self.attacker.modify_client_message_payload(message, field)
-                with self.assertRaises(ValueError):
+                with self.assertRaises(InvalidSignature):
                     self.servidor.recieve_validate_client_message(modified_message)
         
         message = self.cliente.build_vote_message(nonce, voto_cifrado, "id_incorrecto")
@@ -175,7 +177,7 @@ class TestMaliciousCrypto(TestCase):
         
         modified = self.attacker.replace_client_message_certificate(message, otro_cert_pem)
         with self.subTest("Sustitución del certificado por otro válido (recepción del voto)"):
-            with self.assertRaises(ValueError):
+            with self.assertRaises(InvalidSignature):
                 self.servidor.recieve_vote(modified)
         
     def test_duplicate_vote(self):
@@ -213,6 +215,7 @@ class TestMaliciousCrypto(TestCase):
         )
         
     def test_anonamity(self):
+        """ Prueba que la junta electoral no puede correlacionar la identidad del votante con su voto, incluso si conoce la clave de login del votante."""
         cert_pem = self.junta.issue_voter_certificate(self.token, self.cliente.create_certificate_request())
         huella_voto = self.crypto.public_key_fingerprint(self.cliente.signature_public_key)
 
@@ -224,7 +227,7 @@ class TestMaliciousCrypto(TestCase):
 
         # El certificado lleva un pseudónimo aleatorio, no el user_id
         cert = x509.load_pem_x509_certificate(cert_pem)
-        self.assertNotIn("votante1", cert.subject.rfc4514_string())
+        self.assertNotIn("nombre_test", cert.subject.rfc4514_string())
         self.assertEqual(
             self.crypto.public_key_fingerprint(cert.public_key()), huella_voto
         )
@@ -232,6 +235,16 @@ class TestMaliciousCrypto(TestCase):
             self.crypto.public_key_fingerprint(cert.public_key()),
             self.crypto.public_key_fingerprint(self.cliente.login_public_key),
         )
+    
+    def test_second_certificate_same_voter(self):
+        """Prueba que un votante no puede obtener un segundo certificado, ni siquiera con otra clave."""
+        self.junta.issue_voter_certificate(self.token, self.cliente.create_certificate_request())
+
+        nueva_priv, _ = self.crypto.generate_rsa_key_pair()
+        csr_nuevo = self.attacker.csr_over_login_key(nueva_priv)  # CSR válido sobre una clave nueva
+
+        with self.assertRaises(CertificateAlreadyIssuedError):
+            self.junta.issue_voter_certificate(self.token, csr_nuevo)
 
 if __name__ == "__main__":
     unittest.main()
