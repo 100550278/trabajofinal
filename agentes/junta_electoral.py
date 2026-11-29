@@ -1,4 +1,4 @@
-from crypto_utils import CryptoUtils
+from trabajofinal.utils.crypto_utils import CryptoUtils
 from cryptography.hazmat.primitives import serialization
 from cryptography import x509
 from cryptography.x509.oid import ExtensionOID, NameOID
@@ -8,9 +8,9 @@ import datetime
 import secrets
 import os 
 import logging
-from autenticacion import RegistroCenso
-from exceptions import RegisterError
-from almacenam_claves import save_private_key, load_private_key
+from trabajofinal.agentes.autenticacion import RegistroCenso
+from trabajofinal.utils.exceptions import RegisterError
+from trabajofinal.utils.almacenam_claves import save_private_key, load_private_key
 
 logger = logging.getLogger("evoto.crypto")
 
