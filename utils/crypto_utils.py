@@ -8,7 +8,7 @@ import datetime
 import os
 import logging
 
-from trabajofinal.utils.exceptions import RegisterError
+from utils.exceptions import RegisterError
 
 logger = logging.getLogger("evoto.crypto")
 

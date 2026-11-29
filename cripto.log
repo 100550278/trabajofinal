@@ -1,0 +1,53 @@
+14:01:31 [evoto.crypto] === FASE 1: CREACIÓN DE ENTIDADES Y CLAVES DE INFRAESTRUCTURA ===
+14:01:31 [evoto.crypto] Junta Electoral: clave privada de firma creada (RSA-4096)
+14:01:32 [evoto.keys] Clave RSAPrivateKey guardada: AES-256-GCM, KDF Argon2id (t=3, m=65536 KiB, p=4)
+14:01:32 [evoto.crypto] Junta Electoral: certificado raíz autofirmado emitido (CN='Junta Electoral - Raíz')
+14:01:32 [evoto.crypto] Servidor: clave de firma creada (RSA-2048)
+14:01:32 [evoto.keys] Clave RSAPrivateKey guardada: AES-256-GCM, KDF Argon2id (t=3, m=65536 KiB, p=4)
+14:01:33 [evoto.crypto] Servidor: clave de cifrado creada (RSA-2048)
+14:01:33 [evoto.keys] Clave RSAPrivateKey guardada: AES-256-GCM, KDF Argon2id (t=3, m=65536 KiB, p=4)
+14:01:33 [evoto.crypto] === FASE 2: EMISIÓN DE CERTIFICADOS DEL SERVIDOR ===
+14:01:33 [evoto.crypto] Junta Electoral: certificado de firma emitido para servidor (CN='Servidor elecciones-2026 - Servidor')
+14:01:33 [evoto.crypto] Junta Electoral: certificado de cifrado emitido para servidor (CN='Servidor elecciones-2026 - Servidor')
+14:01:33 [evoto.crypto] === FASE 3: CREACIÓN DE CLAVES Y CERTIFICADOS DE VOTANTES ===
+14:01:33 [evoto.crypto] Votante 'fernando': clave de inicio de sesión creada (RSA-2048)
+14:01:33 [evoto.keys] Clave RSAPrivateKey guardada: AES-256-GCM, KDF Argon2id (t=3, m=65536 KiB, p=4)
+14:01:33 [evoto.crypto] Votante 'fernando': clave de voto creada (RSA-2048)
+14:01:33 [evoto.keys] Clave RSAPrivateKey guardada: AES-256-GCM, KDF Argon2id (t=3, m=65536 KiB, p=4)
+14:01:33 [evoto.auth] Votante registrado (hash Argon2id, clave RSA-2048)
+14:01:33 [evoto.auth] Certificado de firma emitido
+14:01:33 [evoto.crypto] Junta Electoral: certificado de firma emitido para votante (CN='Votante 8670b01c0b942303eed9af997991ac10')
+14:01:33 [evoto.crypto] Votante 'federica': clave de inicio de sesión creada (RSA-2048)
+14:01:33 [evoto.keys] Clave RSAPrivateKey guardada: AES-256-GCM, KDF Argon2id (t=3, m=65536 KiB, p=4)
+14:01:33 [evoto.crypto] Votante 'federica': clave de voto creada (RSA-2048)
+14:01:33 [evoto.keys] Clave RSAPrivateKey guardada: AES-256-GCM, KDF Argon2id (t=3, m=65536 KiB, p=4)
+14:01:33 [evoto.auth] Votante registrado (hash Argon2id, clave RSA-2048)
+14:01:33 [evoto.auth] Certificado de firma emitido
+14:01:33 [evoto.crypto] Junta Electoral: certificado de firma emitido para votante (CN='Votante d22d63655cf25f278672ce481284c9cc')
+14:01:33 [evoto.crypto] Votante 'elisa': clave de inicio de sesión creada (RSA-2048)
+14:01:34 [evoto.keys] Clave RSAPrivateKey guardada: AES-256-GCM, KDF Argon2id (t=3, m=65536 KiB, p=4)
+14:01:34 [evoto.crypto] Votante 'elisa': clave de voto creada (RSA-2048)
+14:01:34 [evoto.keys] Clave RSAPrivateKey guardada: AES-256-GCM, KDF Argon2id (t=3, m=65536 KiB, p=4)
+14:01:34 [evoto.auth] Votante registrado (hash Argon2id, clave RSA-2048)
+14:01:34 [evoto.auth] Certificado de firma emitido
+14:01:34 [evoto.crypto] Junta Electoral: certificado de firma emitido para votante (CN='Votante 32cf231550391baaeee6b564d40718ba')
+14:01:34 [evoto.crypto] Votante 'gabriel': clave de inicio de sesión creada (RSA-2048)
+14:01:34 [evoto.keys] Clave RSAPrivateKey guardada: AES-256-GCM, KDF Argon2id (t=3, m=65536 KiB, p=4)
+14:01:34 [evoto.crypto] Votante 'gabriel': clave de voto creada (RSA-2048)
+14:01:34 [evoto.keys] Clave RSAPrivateKey guardada: AES-256-GCM, KDF Argon2id (t=3, m=65536 KiB, p=4)
+14:01:34 [evoto.auth] Votante registrado (hash Argon2id, clave RSA-2048)
+14:01:34 [evoto.auth] Certificado de firma emitido
+14:01:34 [evoto.crypto] Junta Electoral: certificado de firma emitido para votante (CN='Votante e3deb52134179f73b26d6281da7da16f')
+14:01:34 [evoto.crypto] Votante 'pedro': clave de inicio de sesión creada (RSA-2048)
+14:01:34 [evoto.keys] Clave RSAPrivateKey guardada: AES-256-GCM, KDF Argon2id (t=3, m=65536 KiB, p=4)
+14:01:34 [evoto.crypto] Votante 'pedro': clave de voto creada (RSA-2048)
+14:01:35 [evoto.keys] Clave RSAPrivateKey guardada: AES-256-GCM, KDF Argon2id (t=3, m=65536 KiB, p=4)
+14:01:35 [evoto.auth] Votante registrado (hash Argon2id, clave RSA-2048)
+14:01:35 [evoto.auth] Certificado de firma emitido
+14:01:35 [evoto.crypto] Junta Electoral: certificado de firma emitido para votante (CN='Votante d6c6bf987bc2c21668a1469991e72483')
+14:01:35 [evoto.crypto] === FASE 4: CIFRADO Y FIRMA DE VOTOS ===
+14:01:35 [evoto.crypto] Votante 'fernando': clave simétrica de sesión creada (AES-256) y cifrada con RSA-OAEP
+14:01:35 [evoto.crypto] Votante 'federica': clave simétrica de sesión creada (AES-256) y cifrada con RSA-OAEP
+14:01:35 [evoto.crypto] Votante 'elisa': clave simétrica de sesión creada (AES-256) y cifrada con RSA-OAEP
+14:01:35 [evoto.crypto] Votante 'gabriel': clave simétrica de sesión creada (AES-256) y cifrada con RSA-OAEP
+14:01:35 [evoto.crypto] Votante 'pedro': clave simétrica de sesión creada (AES-256) y cifrada con RSA-OAEP
