@@ -1,21 +1,15 @@
 
 import json
 from pathlib import Path
-import cryptography
-from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives import hashes
-from cryptography.hazmat.primitives.kdf.hkdf import HKDF
-from cryptography.hazmat.primitives.asymmetric import rsa, padding
+from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography import x509
 from cryptography.hazmat.primitives import serialization
 from cryptography.x509.oid import ExtensionOID
 import datetime
-import os
 import base64
 import sys
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from exceptions import RegisterError
-from crypto_utils import CryptoUtils
+from trabajofinal.utils.crypto_utils import CryptoUtils
 
 class Attacker():
     def __init__(self):

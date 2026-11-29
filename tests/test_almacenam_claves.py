@@ -7,14 +7,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from cryptography.hazmat.primitives import serialization
 
-from almacenam_claves import load_private_key, save_private_key
-from crypto_utils import CryptoUtils
-from exceptions import KeyStorageError
+from trabajofinal.utils.almacenam_claves import load_private_key, save_private_key
+from trabajofinal.utils.crypto_utils import CryptoUtils
+from trabajofinal.utils.exceptions import KeyStorageError
 
 PASSWORD = "Contraseña-Segura-2026!"
 FAST = {"time_cost": 1, "memory_cost": 8 * 1024, "parallelism": 1}

@@ -3,20 +3,17 @@ from unittest import TestCase
 import sys
 from pathlib import Path
 
-# Añade la carpeta raíz (Trabajo_Cripto) al path de Python
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from crypto_utils import CryptoUtils
-from cliente import Cliente
-from servidor import Servidor
+
+from trabajofinal.utils.crypto_utils import CryptoUtils
+from trabajofinal.agentes.cliente import Cliente
+from trabajofinal.agentes.servidor import Servidor
 from cryptography.hazmat.primitives import serialization
 from cryptography import x509
-from junta_electoral import JuntaElectoral
-from autenticacion import Votante, RegistroCenso
-from exceptions import AuthError, CertificateAlreadyIssuedError, RegisterError
-from attack_crypto import Attacker
-import cryptography
+from trabajofinal.agentes.junta_electoral import JuntaElectoral
+from trabajofinal.agentes.autenticacion import RegistroCenso
+from trabajofinal.utils.exceptions import AuthError, CertificateAlreadyIssuedError, RegisterError
+from trabajofinal.tests.attack_crypto import Attacker
 from cryptography.exceptions import InvalidSignature
 
 NOMBRE_TEST = "test"

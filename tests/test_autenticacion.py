@@ -3,12 +3,9 @@ import sys
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
 from cryptography.hazmat.primitives import serialization
 
-from autenticacion import (
+from trabajofinal.agentes.autenticacion import (
     SEGUNDOS_BLOQUEO,
     DURACION_RETO,
     MAX_INTENTOS_FALLIDOS,
@@ -17,8 +14,8 @@ from autenticacion import (
     sign_login_challenge,
     validar_contrasena
 )
-from crypto_utils import CryptoUtils
-from exceptions import AlreadyVotedError, AuthError, RegisterError
+from trabajofinal.utils.crypto_utils import CryptoUtils
+from trabajofinal.utils.exceptions import AuthError, RegisterError
 
 
 CONTRASENA = "Contraseña-Segura-2026!"
