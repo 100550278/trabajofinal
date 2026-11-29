@@ -1,15 +1,15 @@
 import os
 
-from trabajofinal.utils.crypto_utils import CryptoUtils
+from utils.crypto_utils import CryptoUtils
 from cryptography import x509
 from cryptography.hazmat.primitives import serialization
 from cryptography.x509.oid import NameOID
 from cryptography.hazmat.primitives import hashes
 import json, base64
 import logging
-from trabajofinal.utils.almacenam_claves import save_private_key, load_private_key
+from utils.almacenam_claves import save_private_key, load_private_key
 
-from trabajofinal.agentes.autenticacion import LONGITUD_RETO
+from agentes.autenticacion import LONGITUD_RETO
 
 logger = logging.getLogger("evoto.crypto")
 

@@ -11,8 +11,8 @@ from argon2.exceptions import InvalidHashError, VerificationError
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 
-from trabajofinal.utils.crypto_utils import CryptoUtils
-from trabajofinal.utils.exceptions import AlreadyVotedError, AuthError, CertificateAlreadyIssuedError, RegisterError
+from utils.crypto_utils import CryptoUtils
+from utils.exceptions import AlreadyVotedError, AuthError, CertificateAlreadyIssuedError, RegisterError
 
 
 logger = logging.getLogger("evoto.auth")

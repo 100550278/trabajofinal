@@ -6,14 +6,14 @@ from unittest import TestCase
 import sys
 from pathlib import Path
 
-from trabajofinal.utils.crypto_utils import CryptoUtils
-from trabajofinal.agentes.cliente import Cliente
-from trabajofinal.agentes.servidor import Servidor
+from utils.crypto_utils import CryptoUtils
+from agentes.cliente import Cliente
+from agentes.servidor import Servidor
 from cryptography.hazmat.primitives import serialization
 from cryptography import x509
-from trabajofinal.agentes.junta_electoral import JuntaElectoral
-from trabajofinal.agentes.autenticacion import RegistroCenso
-from trabajofinal.utils.exceptions import KeyStorageError
+from agentes.junta_electoral import JuntaElectoral
+from agentes.autenticacion import RegistroCenso
+from utils.exceptions import KeyStorageError
 
 class TestCrypto(TestCase):
     @classmethod

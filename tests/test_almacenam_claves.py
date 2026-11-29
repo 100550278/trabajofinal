@@ -10,9 +10,9 @@ from pathlib import Path
 
 from cryptography.hazmat.primitives import serialization
 
-from trabajofinal.utils.almacenam_claves import load_private_key, save_private_key
-from trabajofinal.utils.crypto_utils import CryptoUtils
-from trabajofinal.utils.exceptions import KeyStorageError
+from utils.almacenam_claves import load_private_key, save_private_key
+from utils.crypto_utils import CryptoUtils
+from utils.exceptions import KeyStorageError
 
 PASSWORD = "Contraseña-Segura-2026!"
 FAST = {"time_cost": 1, "memory_cost": 8 * 1024, "parallelism": 1}

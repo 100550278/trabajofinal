@@ -9,7 +9,7 @@ from cryptography.x509.oid import ExtensionOID
 import datetime
 import base64
 import sys
-from trabajofinal.utils.crypto_utils import CryptoUtils
+from utils.crypto_utils import CryptoUtils
 
 class Attacker():
     def __init__(self):

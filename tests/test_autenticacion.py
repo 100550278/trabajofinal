@@ -5,7 +5,7 @@ from pathlib import Path
 
 from cryptography.hazmat.primitives import serialization
 
-from trabajofinal.agentes.autenticacion import (
+from agentes.autenticacion import (
     SEGUNDOS_BLOQUEO,
     DURACION_RETO,
     MAX_INTENTOS_FALLIDOS,
@@ -14,8 +14,8 @@ from trabajofinal.agentes.autenticacion import (
     sign_login_challenge,
     validar_contrasena
 )
-from trabajofinal.utils.crypto_utils import CryptoUtils
-from trabajofinal.utils.exceptions import AuthError, RegisterError
+from utils.crypto_utils import CryptoUtils
+from utils.exceptions import AuthError, RegisterError
 
 
 CONTRASENA = "Contraseña-Segura-2026!"

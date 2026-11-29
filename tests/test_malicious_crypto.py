@@ -5,15 +5,15 @@ from pathlib import Path
 
 
 
-from trabajofinal.utils.crypto_utils import CryptoUtils
-from trabajofinal.agentes.cliente import Cliente
-from trabajofinal.agentes.servidor import Servidor
+from utils.crypto_utils import CryptoUtils
+from agentes.cliente import Cliente
+from agentes.servidor import Servidor
 from cryptography.hazmat.primitives import serialization
 from cryptography import x509
-from trabajofinal.agentes.junta_electoral import JuntaElectoral
-from trabajofinal.agentes.autenticacion import RegistroCenso
-from trabajofinal.utils.exceptions import AuthError, CertificateAlreadyIssuedError, RegisterError
-from trabajofinal.tests.attack_crypto import Attacker
+from agentes.junta_electoral import JuntaElectoral
+from agentes.autenticacion import RegistroCenso
+from utils.exceptions import AuthError, CertificateAlreadyIssuedError, RegisterError
+from tests.attack_crypto import Attacker
 from cryptography.exceptions import InvalidSignature
 
 NOMBRE_TEST = "test"

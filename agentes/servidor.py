@@ -2,7 +2,7 @@ from collections import Counter
 import os
 import threading
 
-from trabajofinal.utils.crypto_utils import CryptoUtils
+from utils.crypto_utils import CryptoUtils
 from cryptography.hazmat.primitives import serialization
 from cryptography import x509
 from cryptography.x509.oid import NameOID
@@ -10,7 +10,7 @@ from cryptography.x509.oid import ExtensionOID
 from cryptography.hazmat.primitives import hashes
 import logging
 import json, base64
-from trabajofinal.utils.almacenam_claves import save_private_key, load_private_key
+from utils.almacenam_claves import save_private_key, load_private_key
 from cryptography.exceptions import InvalidSignature, InvalidTag
 
 logger = logging.getLogger("evoto.crypto")

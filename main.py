@@ -1,10 +1,10 @@
 import logging
 import os
 import tempfile
-from trabajofinal.agentes.autenticacion import RegistroCenso
-from trabajofinal.agentes.junta_electoral import JuntaElectoral
-from trabajofinal.agentes.servidor import Servidor
-from trabajofinal.agentes.cliente import Cliente
+from agentes.autenticacion import RegistroCenso
+from agentes.junta_electoral import JuntaElectoral
+from agentes.servidor import Servidor
+from agentes.cliente import Cliente
 
 
 ELECTION_ID = "elecciones-2026"
