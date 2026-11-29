@@ -64,7 +64,7 @@ class Servidor:
         """Genera un par RSA-2048 o lo recarga de disco (cifrado con Argon2id + AES-256-GCM)."""
         if path is None:
             priv, pub = self.crypto.generate_long_term_asymmetric_key_pair()
-            logger.info("Servidor: clave de %s creada (RSA-2048)", uso)
+            logger.info("Servidor: clave de %s creada (RSA-4096)", uso)
             return priv, pub
         if not password:
             raise ValueError("Hace falta una contraseña para proteger la clave privada")
@@ -73,7 +73,7 @@ class Servidor:
             return priv, priv.public_key()
         os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
         priv, pub = self.crypto.generate_long_term_asymmetric_key_pair()
-        logger.info("Servidor: clave de %s creada (RSA-2048)", uso)
+        logger.info("Servidor: clave de %s creada (RSA-4096)", uso)
         save_private_key(priv, path, password)
         return priv, pub
     
